@@ -1,0 +1,88 @@
+# HarMan
+
+Birden çok yapay zekâ ajanını tek ekrandan başlat, izle ve yönet.
+
+*A self-hosted control panel for running and supervising many Claude Code agents from one screen. The interface and documentation are in Turkish.*
+
+![Ana ekran](docs/ekranlar/ana-ekran.png)
+
+> [!WARNING]
+> **Ajanlar komutları izin sormadan çalıştırır** (`bypassPermissions`). Panele giren biri, paneli çalıştıran kullanıcının yapabildiği her şeyi yapabilir. Paneli yetkisiz ayrı bir kullanıcıyla çalıştır, internete doğrudan açma. Ayrıntı: [SECURITY.md](SECURITY.md)
+
+## Neler yapar
+
+- **Kâhya** isteği işlere böler ve her iş için bir **rençber** (ajan) açar.
+- Her iş bir kartta görünür: durumu, adımları, o anda ne yaptığı. Karar gereken iş öne çıkar, telefona bildirim gider.
+- Bir iş birden çok rençbere bölünebilir; aynı işteki rençberler birbirine yazar.
+- Uzaktaki bir makine panele bağlanabilir. Makineler arasında dosya yalnız sen onaylayınca geçer.
+- Dosya ekleme, dikte, arama, arşiv, toplu komut, kullanım sınırları, açık ve koyu mod, telefona uygulama gibi yükleme.
+
+| İş bölme ve haberleşme | Dosya onayı |
+|---|---|
+| ![Üç rençber aynı işte](docs/ekranlar/is-bolme.png) | ![Dosya onayı](docs/ekranlar/dosya-onayi.png) |
+
+Görsellerdeki işler uydurmadır.
+
+## Kurulum
+
+Gerekenler: Linux ya da WSL, Node.js 22 veya üstü, kurulu ve giriş yapılmış [Claude Code](https://code.claude.com/docs). npm paketi gerekmez.
+
+```sh
+git clone https://github.com/mustafaalperendogan/HarMan.git
+cd HarMan
+node kullanici.js adin      # panele gireceğin adı ve şifreyi belirler
+npm start
+```
+
+Sonra <http://localhost:4780> adresini aç.
+
+İşler varsayılan olarak `~/harman-isler` klasöründe çalışır. Kayıtlar, konuşmalar ve ayarlar `~/.harman` klasöründedir; yedeğini kendin almalısın.
+
+### Ayarlar
+
+[ornek/ayar.json](ornek/ayar.json) dosyasını `~/.harman/ayar.json` olarak kopyalayıp düzenle. Dosya yoksa varsayılanlar geçerlidir.
+
+| Alan | Anlamı |
+|---|---|
+| `klasor` | İşlerin ana klasörü. Panelden yalnız bunun altındaki klasörler seçilir |
+| `claude` | `claude` komutunun yolu |
+| `port` | Panelin portu; yalnız bu makineden (`127.0.0.1`) erişilir |
+| `ayniAnda` | Aynı anda çalışacak en fazla ajan |
+| `hesaplar` | Claude hesapları. `configDir` verilirse o hesap `CLAUDE_CONFIG_DIR` ile ayrılır |
+| `ikiDuzey` | Alt klasörleri de listede görünecek klasörler |
+| `disAdres` | Paneli HTTPS ile sunduğun adres, ör. Tailscale adın |
+
+### Telefondan ve başka bilgisayardan
+
+Panel yalnız kendi makinesinden açılır. Başka cihazlar için önüne HTTPS veren bir aracı koy. [Tailscale](https://tailscale.com) ile:
+
+```sh
+tailscale serve --bg 4780
+```
+
+Aldığın adı (`makine.agin.ts.net`) `disAdres` alanına yaz ve paneli yeniden başlat. Bildirimler ve uygulama olarak yükleme için HTTPS gerekir.
+
+Kendiliğinden başlatmak için: [ornek/harman.service](ornek/harman.service). Uzak makine bağlamak için: [docs/UZAK_MAKINE.md](docs/UZAK_MAKINE.md).
+
+## Durum
+
+Proje erken aşamadadır.
+
+| Konu | Durum |
+|---|---|
+| Linux (WSL 2) | Kullanılıyor |
+| macOS | Denenmedi |
+| Windows (doğrudan) | Panel denenmedi; uzak makine programı çalıştı |
+| Codex, Z.ai, OpenRouter | Ekranda görünür, **henüz çalışmaz** |
+| Birden çok uzak makine | Desteklenmiyor |
+| Kullanıcıların işlerini ayırma | Desteklenmiyor; giren herkes bütün işleri görür |
+
+“Telefonda aç” özelliği `systemd` ister.
+
+## Katkı
+
+`gelistirme` dalından yeni bir dal aç ve değişikliğini `gelistirme` dalına öner. Ayrıntı: [CONTRIBUTING.md](CONTRIBUTING.md)
+
+## Lisans
+
+[MIT](LICENSE). Birlikte gelen kütüphaneler ve markalar: [UCUNCU_TARAF.md](UCUNCU_TARAF.md)

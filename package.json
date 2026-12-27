@@ -1,0 +1,13 @@
+{
+  "name": "harman",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Birden çok Claude Code ajanını tek ekrandan başlatma, izleme ve yönetme",
+  "license": "MIT",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node server.js",
+    "kullanici": "node kullanici.js",
+    "test": "node --test test/panel.test.js"
+  }
+}

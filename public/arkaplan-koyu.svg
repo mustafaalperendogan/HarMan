@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#17161A" />
+      <stop offset="70%" stop-color="#1B181D" />
+      <stop offset="100%" stop-color="#211B1D" />
+    </linearGradient>
+    <radialGradient id="hearthGlow" cx="50%" cy="76%" r="55%" fx="50%" fy="76%">
+      <stop offset="0%" stop-color="#FF8A2B" stop-opacity="0.16" />
+      <stop offset="35%" stop-color="#E5372B" stop-opacity="0.07" />
+      <stop offset="70%" stop-color="#FFC94D" stop-opacity="0.02" />
+      <stop offset="100%" stop-color="#17161A" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FFC94D" stop-opacity="0" />
+      <stop offset="25%" stop-color="#FFC94D" stop-opacity="0.14" />
+      <stop offset="50%" stop-color="#FFF3D6" stop-opacity="0.22" />
+      <stop offset="75%" stop-color="#FF8A2B" stop-opacity="0.14" />
+      <stop offset="100%" stop-color="#E5372B" stop-opacity="0" />
+    </linearGradient>
+    <linearGradient id="hillBack" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#231D20" />
+      <stop offset="100%" stop-color="#17161A" />
+    </linearGradient>
+    <linearGradient id="groundGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#1E1A1E" />
+      <stop offset="100%" stop-color="#141317" />
+    </linearGradient>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#bgGrad)" />
+  <rect width="1920" height="1080" fill="url(#hearthGlow)" />
+  <path d="M0,760 Q480,680 960,735 T1920,720 L1920,1080 L0,1080 Z" fill="url(#hillBack)" opacity="0.65" />
+  <path d="M0,805 Q640,745 1280,790 T1920,770 L1920,1080 L0,1080 Z" fill="url(#groundGrad)" />
+  <g fill="none" stroke="url(#ringGrad)" stroke-linecap="round">
+    <ellipse cx="960" cy="910" rx="820" ry="155" stroke-width="1.5" opacity="0.55" />
+    <ellipse cx="960" cy="910" rx="640" ry="118" stroke-width="1.2" stroke-dasharray="180 28 90 22" opacity="0.65" />
+    <ellipse cx="960" cy="910" rx="460" ry="82" stroke-width="1.2" opacity="0.7" />
+    <ellipse cx="960" cy="910" rx="280" ry="48" stroke-width="1" stroke-dasharray="110 20 60 18" opacity="0.6" />
+    <ellipse cx="960" cy="910" rx="120" ry="20" stroke-width="1" opacity="0.45" />
+  </g>
+  <ellipse cx="960" cy="910" rx="68" ry="11" fill="#FFF3D6" opacity="0.05" />
+  <path d="M240,792 Q960,750 1680,785" fill="none" stroke="#FFC94D" stroke-width="1" opacity="0.12" />
+  <g>
+    <circle cx="720" cy="640" r="2.2" fill="#FFC94D" opacity="0.28" />
+    <circle cx="845" cy="560" r="1.6" fill="#FFF3D6" opacity="0.22" />
+    <circle cx="960" cy="490" r="2.5" fill="#FF8A2B" opacity="0.25" />
+    <circle cx="1095" cy="590" r="1.8" fill="#FFC94D" opacity="0.24" />
+    <circle cx="1210" cy="665" r="2" fill="#E5372B" opacity="0.26" />
+    <circle cx="610" cy="700" r="1.5" fill="#FFF3D6" opacity="0.18" />
+    <circle cx="1330" cy="620" r="1.5" fill="#FFC94D" opacity="0.2" />
+    <circle cx="910" cy="675" r="1.4" fill="#FFF3D6" opacity="0.2" />
+    <circle cx="1030" cy="710" r="1.8" fill="#FF8A2B" opacity="0.22" />
+  </g>
+</svg>

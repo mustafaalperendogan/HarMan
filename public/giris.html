@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f4f3ef">
+<script src="/tema.js"></script>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/simge-64.png">
+<link rel="apple-touch-icon" href="/simge-180.png">
+<title>HarMan · Giriş</title>
+<style>
+/* Renkler: ad = kullanım (y yazı, z zemin, k kenar, g gölge, c çizgi) + açık görünümdeki renk. Yeni renk eklenince ikisine de yazılır. */
+:root{color-scheme:light;--k-2a78d6:#2a78d6;--k-c5c3bb:#c5c3bb;--k-dddcd6:#dddcd6;--y-0b0b0b:#0b0b0b;--y-4a4945:#4a4945;--y-8f1d16:#8f1d16;--z-0b0b0b:#0b0b0b;--z-fde7e5:#fde7e5;--z-fff:#fff}
+html[data-tema=koyu]{color-scheme:dark;--k-2a78d6:#5a9cec;--k-c5c3bb:#4d4955;--k-dddcd6:#3b3842;--y-0b0b0b:#f2efe9;--y-4a4945:#bdb8ae;--y-8f1d16:#ffb0a6;--z-0b0b0b:#45414d;--z-fde7e5:#4a2522;--z-fff:#232127}
+html{background:#f4f3ef}html[data-tema=koyu]{background:#17161a}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:url(/arkaplan-acik.svg) center/cover no-repeat}html[data-tema=koyu] body::before{background-image:url(/arkaplan-koyu.svg)}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+body{font:15px/1.45 system-ui,"Segoe UI",sans-serif;color:var(--y-0b0b0b);min-height:100vh;display:grid;place-items:center;padding:20px}
+form{background:var(--z-fff);border:1px solid var(--k-dddcd6);border-radius:14px;padding:28px;width:min(380px,100%)}
+h1{font-size:24px;margin-bottom:4px}p{color:var(--y-4a4945);margin-bottom:20px}
+label{display:block;font-weight:600;margin-bottom:16px}
+input{display:block;width:100%;margin-top:5px;font:inherit;font-size:16px;font-weight:400;border:1px solid var(--k-c5c3bb);border-radius:8px;padding:10px 12px;color:inherit;background:var(--z-fff)}
+.h{display:flex;gap:10px;align-items:center;cursor:pointer}.h input{width:18px;height:18px;margin:0;padding:0;flex:none;accent-color:#2a78d6}#hata a{color:inherit;font-weight:600;white-space:nowrap}
+button{width:100%;font:600 15px system-ui,"Segoe UI",sans-serif;padding:11px;border-radius:8px;border:0;background:var(--z-0b0b0b);color:#fff;cursor:pointer}button:disabled{opacity:.6;cursor:default}
+input:focus-visible,button:focus-visible{outline:2px solid var(--k-2a78d6);outline-offset:1px}
+#hata{background:var(--z-fde7e5);color:var(--y-8f1d16);border-radius:8px;padding:9px 12px;margin-bottom:16px}
+html[data-tema=koyu] button{background:#f2efe9;color:#17161a}
+</style>
+</head>
+<body>
+<form id="giris" method="post">
+  <h1>HarMan</h1>
+  <p>Hesabınla gir.</p>
+  <label>Kullanıcı adı<input name="kullanici" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="kullanıcı adı" required autofocus></label>
+  <label>Şifre<input name="sifre" type="password" autocomplete="current-password" required></label>
+  <label class="h"><input name="hatirla" type="checkbox"><span>Beni hatırla</span></label>
+  <div id="hata" role="alert" hidden></div>
+  <button>Giriş yap</button>
+</form>
+<script src="/giris.js"></script>
+</body>
+</html>
