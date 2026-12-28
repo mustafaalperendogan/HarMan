@@ -26,6 +26,7 @@ module.exports = {
   HESAPLAR: Object.fromEntries(hesaplar.map(([id, h]) => [id, { ad: String(h.ad || id), configDir: ev(h.configDir) }])),
   IKI_DUZEY: Array.isArray(d.ikiDuzey) ? d.ikiDuzey : [], // alt klasörleri de listelenecek klasörler
   DIS_ADRES: process.env.PANEL_DIS_ADRES || d.disAdres || '',
+  DOGRULAMA: ev(d.dogrulama), // kendi giriş doğrulaman (docs/GIRIS.md); boşsa kullanici.js
   AG_PORT: +(process.env.PANEL_AG_PORT || d.agPort || 0),
   AG_ADRESLER: process.env.PANEL_AG_ADRESLER ? process.env.PANEL_AG_ADRESLER.split(',').filter(Boolean) : d.agAdresler || [],
 };
