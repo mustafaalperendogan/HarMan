@@ -40,7 +40,7 @@ h3 em{display:block;font-style:normal;font-weight:400;font-size:13px;color:var(-
 .ad{all:unset;cursor:pointer}.ad:focus-visible{outline:2px solid var(--k-2a78d6);outline-offset:2px;border-radius:3px}
 .lg{width:38px;height:38px;border-radius:9px;display:grid;place-items:center;flex:none}.lg svg{width:24px;height:24px;display:block}
 .lg{position:relative}.lg .yilan{position:absolute;inset:-5px;width:auto;height:auto;overflow:visible}.yilan rect{fill:none;stroke:#d97757;stroke-width:3;stroke-linecap:round;stroke-dasharray:30 70;animation:yilan 1800ms linear infinite}@keyframes yilan{to{stroke-dashoffset:-100}}
-#zil,#gorunum,#tema{padding:6px 8px;line-height:0}#zil svg,#gorunum svg,#tema svg{pointer-events:none;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}#zil[aria-pressed=true]{background:var(--z-e4eefb);border-color:var(--k-2a78d6);color:var(--y-1c5cab)}
+#zil,#gorunum,#tema,#ayarlar{padding:6px 8px;line-height:0}#zil svg,#gorunum svg,#tema svg,#ayarlar svg{pointer-events:none;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}#zil[aria-pressed=true]{background:var(--z-e4eefb);border-color:var(--k-2a78d6);color:var(--y-1c5cab)}
 .kim{display:flex;flex-direction:column;align-items:center;gap:5px;flex:none;width:72px}.kim small{font:600 13px/1 "Baloo 2","Segoe Print",system-ui,sans-serif;color:var(--y-a84e2c);text-align:center}
 .k{width:18px;height:18px;flex:none;accent-color:#2a78d6;cursor:pointer}
 .b{font-size:13px;font-weight:600;padding:3px 10px;border-radius:20px;white-space:nowrap}.b i{font-style:normal;margin-right:6px}
@@ -197,9 +197,18 @@ footer{padding:10px 14px 12px}.f-alt{flex-direction:column;align-items:stretch;g
 @media(max-width:1000px){
 .liste .c{flex-wrap:wrap;gap:4px 0;padding:8px 12px}.liste .c>.r:first-child{flex:1 1 100%;min-width:0}.liste .c .m{flex:1 1 100%;-webkit-line-clamp:1}.liste .c>.p,.liste .c>.alt-sat,.liste .c>.a,.liste .c .kalem{display:none}
 }
+/* Durum etiketi kartın üst kenarına oturur; başlık satırından yer yemez */
+body:not(.liste) .c .alt-ad>.b{position:absolute;top:-12px;right:16px;max-width:calc(100% - 32px);background:var(--z-fff);border:1px solid var(--s);line-height:1.35}body:not(.liste) .g,body:not(.liste) .tk-k{row-gap:22px}.tk-i{padding-top:20px}#isler{padding-top:4px}
+/* Ertelenenler: başlıksız çerçeve, kısa satırlar */
+#ertelenen{display:flex;flex-wrap:wrap;gap:8px;padding:10px;margin-bottom:20px;border:1px solid var(--k-dddcd6);border-radius:12px;background:var(--z-faf9f6)}
+.er{display:flex;align-items:center;gap:7px;flex:0 1 300px;min-width:0;padding:5px 6px 5px 8px;border:1px solid var(--s);border-radius:8px;background:var(--a);font-size:13px;cursor:pointer}.er:hover{border-color:var(--k-6b6a65)}
+.er>.b{font-style:normal;padding:1px 6px;font-size:11.5px;background:none}.er .ad{all:unset;cursor:pointer;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}.er .ad:focus-visible{outline:2px solid var(--k-2a78d6);border-radius:4px}.er time{color:var(--y-4a4945);white-space:nowrap;font-size:12.5px}
+.er-s{display:grid;gap:8px;text-align:left}.er-s label{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;padding:10px 12px;border:1px solid var(--k-c5c3bb);border-radius:10px;cursor:pointer}.er-s label:has(:checked){border-color:var(--k-2a78d6);box-shadow:0 0 0 1px var(--g-2a78d6)}.er-s small{margin-left:auto;color:var(--y-6b6a65)}.er-s .in{flex:1 1 200px;font-size:16px;color:inherit}
+#pGun{display:flex;flex-wrap:wrap;gap:6px}#pGun label{display:flex;align-items:center;gap:5px;padding:7px 10px;border:1px solid var(--k-c5c3bb);border-radius:8px;cursor:pointer}.p-k{display:flex;gap:10px;align-items:flex-start;margin-bottom:16px;cursor:pointer}.p-k small{display:block;color:var(--y-6b6a65)}#pTatil{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}#pTatil li{padding:5px 8px;border:1px solid var(--k-e6e5df);border-radius:8px;font-size:13.5px}#pTatil .yok{border:0;padding:0;color:var(--y-6b6a65)}.p-e{display:flex;gap:8px}.p-e .in{flex:1}#pSurum{margin-right:auto;color:var(--y-6b6a65)}#ayarPen fieldset{border:0;padding:0;margin:0 0 16px}
+@media(max-width:600px){.er{flex:1 1 100%;min-height:42px}.er .kalem{padding:8px}#dArac{overflow-x:auto;scrollbar-width:none}#dArac>*{flex:1 0 58px}}
 /* Sessize alınan kart: rengi kalır, hareket etmez; üstü çizili zil hep görünür */
 .c.att.sessiz{animation:none;background:var(--a)}.c .kalem.ses.kapali{color:var(--y-0b0b0b);background:var(--z-ffffffd9);padding:3px 5px}
-@media(max-width:600px){.kalem.ses:not(.kapali),.c.sessiz .kalem[data-iptal]{display:none}}.liste .c .kalem.ses.kapali{display:inline-block}
+.liste .c .kalem.ses.kapali{display:inline-block}
 @media(prefers-reduced-motion:reduce){.mik[aria-pressed=true]{animation:none}.c.att,.c.att.titre,.c.att.titre.bekle2{animation:none}#detay{transition:none}}
 html[data-tema=koyu] .c-wait{--a:#3a2f14;--k:#6b5215;--s:#c9981f}html[data-tema=koyu] .c-turn{--a:#2b2438;--k:#4b3b70;--s:#8b6cc8}html[data-tema=koyu] .c-stuck{--a:#3b2120;--k:#6e302b;--s:#d8655b}html[data-tema=koyu] .c-work{--a:#1d2a3b;--s:#3f76b5}html[data-tema=koyu] .c-queue{--a:#29272c;--s:#504c57}html[data-tema=koyu] .c-cancel{--a:#242227;--s:#45414b}html[data-tema=koyu] .c-done{--a:#1d2e20;--s:#4a8a4c}
 html[data-tema=koyu] .c-wait.bekle1{--a:#4a3a12;--k:#765910;--s:#e0a81f}html[data-tema=koyu] .c-wait.bekle2{--a:#5c4510;--k:#86610c;--s:#f5b82e}html[data-tema=koyu] .c-turn.bekle1{--a:#37294f;--k:#5b4590;--s:#a582e8}html[data-tema=koyu] .c-turn.bekle2{--a:#432f66;--k:#694aa8;--s:#bb9af5}html[data-tema=koyu] .c-stuck.bekle1{--a:#4d2623;--k:#83362f;--s:#e8766b}html[data-tema=koyu] .c-stuck.bekle2{--a:#602924;--k:#9c3a32;--s:#ff8b7d}
@@ -211,8 +220,8 @@ html[data-tema=koyu] textarea{background-color:var(--z-fff)}html[data-tema=koyu]
 </style>
 </head>
 <body>
-<header><h1>HarMan</h1><input type="search" class="in" id="ara" placeholder="Ekrandaki her şeyde ara: ad, durum, adım, konuşma…" aria-label="Bütün rençberlerde ara" autocomplete="off"><div id="sayilar"></div><div id="secim" role="group" aria-label="Seçili işler"></div><button id="kota" popovertarget="kotaPen" hidden></button><button class="new" id="yeni">+ Yeni iş</button><button id="yukle" hidden>Uygulamayı yükle</button><button id="gorunum"></button><button id="tema"></button><button id="zil" hidden></button><button id="cikis">Çıkış</button></header>
-<main><div id="isler"></div><div id="alt"></div></main>
+<header><h1>HarMan</h1><input type="search" class="in" id="ara" placeholder="Ekrandaki her şeyde ara: ad, durum, adım, konuşma…" aria-label="Bütün rençberlerde ara" autocomplete="off"><div id="sayilar"></div><div id="secim" role="group" aria-label="Seçili işler"></div><button id="kota" popovertarget="kotaPen" hidden></button><button class="new" id="yeni">+ Yeni iş</button><button id="yukle" hidden>Uygulamayı yükle</button><button id="gorunum"></button><button id="tema"></button><button id="ayarlar" title="Ayarlar" aria-label="Ayarlar"></button><button id="zil" hidden></button><button id="cikis">Çıkış</button></header>
+<main><div id="isler"></div><section id="ertelenen" aria-label="Ertelenen işler" hidden></section><div id="alt"></div></main>
 
 <footer>
   <div class="f-ust"><div id="ork"></div><div id="toplam"></div></div>
@@ -251,6 +260,16 @@ html[data-tema=koyu] textarea{background-color:var(--z-fff)}html[data-tema=koyu]
   <div class="r son"><button type="button" id="bEkle">+ Parça ekle</button><label id="bHab"><input type="checkbox" class="k" checked>Birbirlerine yazabilsinler</label><button type="button" id="bIptal">Vazgeç</button><button class="pri">Böl ve başlat</button></div>
 </form></dialog>
 
+<dialog id="ayarPen"><form id="pForm">
+  <h2>Ayarlar</h2>
+  <p class="b-ac">Ertelenen işlerin ne zaman döneceğini belirler.</p>
+  <label class="al"><span>Dönüş saati</span><input class="in" type="time" name="donusSaati" required></label>
+  <fieldset><legend>İş günleri</legend><div id="pGun"></div></fieldset>
+  <label class="p-k"><input type="checkbox" class="k" name="resmiTatil"><span>Sabit resmî tatilleri atla<small>1 Ocak, 23 Nisan, 1 Mayıs, 19 Mayıs, 15 Temmuz, 30 Ağustos, 29 Ekim</small></span></label>
+  <fieldset><legend>Ek tatil günleri</legend><ul id="pTatil"></ul><div class="p-e"><input class="in" type="date" id="pYeni" aria-label="Tatil günü"><button type="button" id="pEkle">Ekle</button></div></fieldset>
+  <div class="r son"><small id="pSurum"></small><button type="button" id="pIptal">Vazgeç</button><button class="pri">Kaydet</button></div>
+</form></dialog>
+
 <dialog id="akis" aria-label="Yapılan işler"><div id="aUst"></div><div id="aListe"></div><div id="aSimdi"></div></dialog>
 
 <div id="ucan" aria-hidden="true"></div>
@@ -261,6 +280,7 @@ html[data-tema=koyu] textarea{background-color:var(--z-fff)}html[data-tema=koyu]
 <div id="kopuk" hidden>Panelle bağlantı koptu, yeniden deneniyor…</div>
 <script src="/gsap.min.js"></script>
 <script src="/sweetalert2.min.js"></script>
+<script src="/isgunu.js"></script>
 <script src="/panel.js"></script>
 </body>
 </html>

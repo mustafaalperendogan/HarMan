@@ -142,12 +142,15 @@ const ekler = require('./ekler.js')(VERI);
 class Hata extends Error {
   constructor(kod, mesaj) { super(mesaj); this.kod = kod; }
 }
+const parametre = require('./parametre.js')({ veri: VERI, Hata });
+const SURUM = require('./package.json').version;
 const grup = require('./grup.js')({ veri: VERI, isler, Hata, gunluk, makine: (is) => (uzakMi(is) ? HESAPLAR[is.hesap].ad : '') });
 const evGrupAlirMi = () => uzak.surum() >= 3; // evdeki program grup araçlarını biliyor mu
 const bildirim = require('./bildirim.js')({ veri: VERI, gecerli: giris.gecerli, gunluk });
 
 // İş kullanıcıyı beklemeye başlayınca ya da bitince bildirim gider (orkestratörde yalnız beklerken).
 const BILDIR = { onay_bekliyor: 'onay bekliyor', sira_sende: 'seni bekliyor', takildi: 'takıldı', bitti: 'bitirdi' };
+const BEKLER = ['onay_bekliyor', 'sira_sende', 'takildi']; // kullanıcıyı bekleyen durumlar; yalnız bunlar ertelenir
 const sonDurum = new Map(isler.map((is) => [is.id, is.durum]));
 const durumZamani = new Map(isler.map((is) => [is.id, is.zaman]));
 function durumBildir() {
@@ -158,7 +161,7 @@ function durumBildir() {
       gunluk('durum', { ...isBilgi(is), eski, yeni: is.durum, sure: durumZamani.has(is.id) ? Date.now() - durumZamani.get(is.id) : undefined });
       durumZamani.set(is.id, Date.now());
     }
-    if (is.sessiz || !eski || eski === is.durum || !BILDIR[is.durum] || (orkMu(is) && is.durum === 'bitti')) continue;
+    if (is.sessiz || is.ertele || !eski || eski === is.durum || !BILDIR[is.durum] || (orkMu(is) && is.durum === 'bitti')) continue;
     bildirim.gonder({ is: is.id, baslik: `${is.isim || is.ad} ${BILDIR[is.durum]}`, metin: (is.isim ? is.ad + '\n' : '') + is.ozet.slice(0, 300) });
   }
 }
@@ -174,6 +177,8 @@ const gorunum = () => ({
   ayniAnda: AYNI_ANDA,
   hesaplar: Object.entries(HESAPLAR).map(([id, h]) => ({ id, ad: h.ad, giris: girisVarMi(id), kota: kota.al(id), ...(h.uzak && { uzak: true, eslendi: uzak.eslendi(), grup: evGrupAlirMi(), kotaVerir: uzak.surum() >= 4 }) })),
   webOturumlari,
+  parametre: parametre.al(),
+  surum: SURUM,
   gruplar: grup.gorunum(),
   isler: isler.map(({ bekleyen, adaylar, uzakTur, sonBildirim, ekler: _ekler, ...is }) => ({
     ...is,
@@ -192,6 +197,7 @@ function degisti() {
   if (yayinSayaci) return;
   yayinSayaci = setTimeout(() => {
     yayinSayaci = null;
+    for (const is of isler) if (is.ertele && (is.arsiv || !BEKLER.includes(is.durum))) delete is.ertele; // artık beklemiyor
     grup.denetle((is) => surecler.has(is.id) || is.bekleyen.length > 0);
     kaydet();
     grup.kaydet();
@@ -562,6 +568,7 @@ function eskiPlaniKaldir(is) {
 // istem: ajana giden metin ekrandakinden farklıysa; ek: mesaj kaydına eklenecek alanlar
 function mesajGonder(is, metin, kim = 'sen', ekli = [], { istem = metin, ek } = {}) {
   arsivdenCikar(is); // yazılan iş arşivden çıkar
+  delete is.ertele;
   eskiPlaniKaldir(is);
   mesajEkle(is, kim, metin, { ...ek, ...(ekli.length && { ekler: ekli }) });
   if (kim === 'sen') { grup.kullaniciYazdi(is); delete is.sessiz; } // cevap yazılınca bildirim yeniden açılır
@@ -873,6 +880,21 @@ const uclar = {
     degisti();
     return {};
   },
+  // Bekleyen iş verilen zamana kadar ana kartlardan çekilir ve sessiz kalır; zaman yoksa erteleme biter. Ajan bu sırada çalışmaz.
+  'POST /api/ertele': (g) => {
+    const is = isBul(g.id);
+    if (g.zaman === undefined || g.zaman === null) {
+      if (is.ertele) ertelemeBitir(is);
+      degisti();
+      return {};
+    }
+    if (orkMu(is) || is.arsiv || !BEKLER.includes(is.durum)) throw new Hata(400, 'Yalnız seni bekleyen iş ertelenebilir');
+    if (!Number.isInteger(g.zaman) || g.zaman <= Date.now() || g.zaman > Date.now() + 366 * 864e5) throw new Hata(400, 'Erteleme zamanı gelecekte ve en çok bir yıl sonra olmalı');
+    is.ertele = g.zaman;
+    degisti();
+    return {};
+  },
+  'POST /api/parametre': (g) => { parametre.yaz(g); degisti(); return {}; },
   // Sessiz iş bildirim göndermez, kartı titremez ve koyulaşmaz. Kullanıcı karta yazınca kendiliğinden biter.
   'POST /api/sessiz': (g) => {
     const is = isBul(g.id);
@@ -1052,7 +1074,7 @@ const uclar = {
   'GET /api/bildirim': () => ({ anahtar: bildirim.acik }),
   'POST /api/bildirim': (g, _, kim) => { bildirim.abone(g.adres, kim, g.deneme === true); return {}; },
   'POST /api/bildirim-kapat': (g) => { bildirim.birak(String(g.adres)); return {}; },
-  'POST /api/bildirimler': (g, _, kim) => ({ liste: bildirim.al(String(g.adres), kim), bekleyen: isler.filter((is) => !is.arsiv && !is.sessiz && ['onay_bekliyor', 'sira_sende', 'takildi'].includes(is.durum) && !orkMu(is)).length }),
+  'POST /api/bildirimler': (g, _, kim) => ({ liste: bildirim.al(String(g.adres), kim), bekleyen: isler.filter((is) => !is.arsiv && !is.sessiz && !is.ertele && BEKLER.includes(is.durum) && !orkMu(is)).length }),
 };
 
 const IC_UCLAR = new Set(['POST /api/yeni', 'GET /api/isler', 'GET /api/is', 'POST /api/mesaj', 'GET /api/grup/arkadaslar', 'GET /api/grup/oku', 'POST /api/grup/ileti', 'POST /api/grup/dosya']); // orkestratörün araçları
@@ -1071,7 +1093,7 @@ const ACIK_DOSYA = {
   '/giris.js': JS, '/sw.js': JS, '/ev-baglanti.js': JS, '/cevrimdisi.html': 'text/html; charset=utf-8', '/manifest.webmanifest': 'application/manifest+json; charset=utf-8',
   '/simge-64.png': 'image/png', '/simge-180.png': 'image/png', '/simge-192.png': 'image/png', '/simge-512.png': 'image/png', '/simge-tam-512.png': 'image/png', '/rozet-96.png': 'image/png',
 };
-const DOSYA = { '/panel.js': JS, '/gsap.min.js': JS, '/sweetalert2.min.js': JS, '/sweetalert2.min.css': 'text/css; charset=utf-8', '/baloo2.woff2': 'font/woff2', '/baloo2-ext.woff2': 'font/woff2' };
+const DOSYA = { '/panel.js': JS, '/isgunu.js': JS, '/gsap.min.js': JS, '/sweetalert2.min.js': JS, '/sweetalert2.min.css': 'text/css; charset=utf-8', '/baloo2.woff2': 'font/woff2', '/baloo2-ext.woff2': 'font/woff2' };
 const CSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self'; img-src 'self' data: blob:; media-src 'self'; manifest-src 'self'; worker-src 'self'; form-action 'none'; base-uri 'none'";
 // Kullanıcının işlemleri, hatalı ve yavaş istekler günlüğe yazılır; gövdeden yalnız iş numaraları alınır.
 const SESSIZ = new Set(['POST /api/kota', 'POST /api/oturum', 'POST /api/gunluk', 'POST /api/bildirimler', 'GET /api/canli', 'POST /api/uzak/olay', 'POST /api/uzak/merhaba', 'GET /api/uzak/akis']);
@@ -1091,7 +1113,7 @@ async function grupDosyasi(istek, q) {
   const not = String(q.get('not') || '').slice(0, 300) || ek.ad;
   grup.dosyaIste(g, is, a, ek, not);
   gunluk('grup', { grup: g.id, ne: 'dosya_istek', kimden: is.isim, kime: a.isim, boy: ek.boy });
-  if (!is.sessiz) bildirim.gonder({ is: is.id, baslik: `${is.isim} dosya göndermek istiyor`, metin: `${ek.ad} → ${a.isim}\n${not}` });
+  if (!is.sessiz && !is.ertele) bildirim.gonder({ is: is.id, baslik: `${is.isim} dosya göndermek istiyor`, metin: `${ek.ad} → ${a.isim}\n${not}` });
   degisti();
   return {};
 }
@@ -1223,6 +1245,18 @@ if (AG_PORT) {
 }
 if (!AYAR.DOGRULAMA && !require('./kullanici.js').varMi()) console.log('Henüz kullanıcı yok. Panele girebilmek için: node kullanici.js <ad>');
 gunluk('panel_basladi', { is: isler.length });
+// Bekleme süresi dönüşte yeniden başlar; kart hemen koyulaşıp titremesin.
+function ertelemeBitir(is) { delete is.ertele; is.zaman = Date.now(); }
+function ertelenenlereBak() {
+  const donen = isler.filter((is) => is.ertele && is.ertele <= Date.now());
+  for (const is of donen) {
+    ertelemeBitir(is);
+    if (!is.sessiz) bildirim.gonder({ is: is.id, baslik: `${is.isim} yeniden seni bekliyor`, metin: `${is.ad}\n${is.ozet.slice(0, 300)}` });
+  }
+  if (donen.length) degisti();
+}
+ertelenenlereBak(); // panel kapalıyken süresi dolanlar
+setInterval(ertelenenlereBak, +process.env.PANEL_ERTELE_ARA || 20000);
 cevreyiYokla().then(() => { siradakileriBaslat(); if (istemciler.size) kotaYokla(); });
 setInterval(() => istemciler.size && kotaYokla(), 60000);
 setInterval(() => istemciler.size && cevreyiYokla(), 30000);

@@ -37,7 +37,7 @@ before(async () => {
   fs.copyFileSync(path.join(__dirname, 'sahte-claude.js'), claude);
   fs.chmodSync(claude, 0o755);
   await kullanicilar.kaydet('deneme', SIFRE);
-  surec = spawn(process.execPath, [path.join(__dirname, '../server.js')], { env: { ...process.env, PANEL_PORT: PORT, PANEL_CLAUDE: claude, PANEL_PUSH_TEST: `http://127.0.0.1:${servis.address().port}` }, stdio: 'inherit' });
+  surec = spawn(process.execPath, [path.join(__dirname, '../server.js')], { env: { ...process.env, PANEL_PORT: PORT, PANEL_CLAUDE: claude, PANEL_ERTELE_ARA: 200, PANEL_PUSH_TEST: `http://127.0.0.1:${servis.address().port}` }, stdio: 'inherit' });
   for (let n = 0; n < 50; n++) { try { await fetch(U); break; } catch { await bekle(100); } }
 });
 after(async () => {
@@ -102,6 +102,36 @@ test('sessize alınan iş bildirim göndermez, cevap yazınca yeniden gönderir'
   await bekle(400);
   assert.equal(uyandirma, 1);
   assert.equal(await bekleyen(), once);
+});
+test('ertelenen iş sayılmaz, süresi dolunca bildirimle döner', async () => {
+  const adres = `http://127.0.0.1:${servis.address().port}/cihaz`;
+  const bildirimler = async () => (await istek('POST', '/api/bildirimler', { adres })).json();
+  const { id } = await (await istek('POST', '/api/yeni', { ad: 'Ertelenen', hesap: 'claude', metin: 'SOR' })).json();
+  await durumBekle(id, 'onay_bekliyor');
+  await bekle(400);
+  const once = (await bildirimler()).bekleyen;
+
+  for (const zaman of [Date.now() - 1000, Date.now() + 400 * 864e5, 'yarın']) assert.equal((await istek('POST', '/api/ertele', { id, zaman })).status, 400);
+  assert.equal((await istek('POST', '/api/ertele', { id, zaman: Date.now() + 1200 })).status, 200);
+  assert.equal((await bildirimler()).bekleyen, once - 1);
+  uyandirma = 0;
+  await bekle(1900);
+  const b = await bildirimler();
+  assert.equal(b.bekleyen, once);
+  assert.equal(uyandirma, 1);
+  assert.match(b.liste.at(-1).baslik, /yeniden seni bekliyor/);
+
+  // Cevap yazılınca erteleme biter; çalışan ve biten iş ertelenemez.
+  await istek('POST', '/api/ertele', { id, zaman: Date.now() + 3600e3 });
+  await istek('POST', '/api/mesaj', { idler: [id], metin: 'Bitir' });
+  await durumBekle(id, 'bitti');
+  assert.equal((await istek('POST', '/api/ertele', { id, zaman: Date.now() + 3600e3 })).status, 400);
+});
+test('ayarlar kaydedilir, geçersizi reddedilir', async () => {
+  const p = { donusSaati: '08:30', isGunleri: [1, 2, 3], resmiTatil: false, tatiller: ['2027-03-09'] };
+  assert.equal((await istek('POST', '/api/parametre', p)).status, 200);
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(process.env.PANEL_VERI, 'parametreler.json'), 'utf8')), p);
+  for (const kotu of [{ donusSaati: '25:00' }, { isGunleri: [] }, { isGunleri: [9] }, { tatiller: ['2027-02-30'] }]) assert.equal((await istek('POST', '/api/parametre', { ...p, ...kotu })).status, 400);
 });
 test('çalışma klasörünün dışı seçilemez', async () => {
   assert.equal((await istek('POST', '/api/yeni', { ad: 'x', hesap: 'claude', metin: 'x', klasor: '/etc' })).status, 400);
