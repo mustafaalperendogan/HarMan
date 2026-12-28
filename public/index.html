@@ -197,6 +197,9 @@ footer{padding:10px 14px 12px}.f-alt{flex-direction:column;align-items:stretch;g
 @media(max-width:1000px){
 .liste .c{flex-wrap:wrap;gap:4px 0;padding:8px 12px}.liste .c>.r:first-child{flex:1 1 100%;min-width:0}.liste .c .m{flex:1 1 100%;-webkit-line-clamp:1}.liste .c>.p,.liste .c>.alt-sat,.liste .c>.a,.liste .c .kalem{display:none}
 }
+/* Sessize alınan kart: rengi kalır, hareket etmez; üstü çizili zil hep görünür */
+.c.att.sessiz{animation:none;background:var(--a)}.c .kalem.ses.kapali{color:var(--y-0b0b0b);background:var(--z-ffffffd9);padding:3px 5px}
+@media(max-width:600px){.kalem.ses:not(.kapali),.c.sessiz .kalem[data-iptal]{display:none}}.liste .c .kalem.ses.kapali{display:inline-block}
 @media(prefers-reduced-motion:reduce){.mik[aria-pressed=true]{animation:none}.c.att,.c.att.titre,.c.att.titre.bekle2{animation:none}#detay{transition:none}}
 html[data-tema=koyu] .c-wait{--a:#3a2f14;--k:#6b5215;--s:#c9981f}html[data-tema=koyu] .c-turn{--a:#2b2438;--k:#4b3b70;--s:#8b6cc8}html[data-tema=koyu] .c-stuck{--a:#3b2120;--k:#6e302b;--s:#d8655b}html[data-tema=koyu] .c-work{--a:#1d2a3b;--s:#3f76b5}html[data-tema=koyu] .c-queue{--a:#29272c;--s:#504c57}html[data-tema=koyu] .c-cancel{--a:#242227;--s:#45414b}html[data-tema=koyu] .c-done{--a:#1d2e20;--s:#4a8a4c}
 html[data-tema=koyu] .c-wait.bekle1{--a:#4a3a12;--k:#765910;--s:#e0a81f}html[data-tema=koyu] .c-wait.bekle2{--a:#5c4510;--k:#86610c;--s:#f5b82e}html[data-tema=koyu] .c-turn.bekle1{--a:#37294f;--k:#5b4590;--s:#a582e8}html[data-tema=koyu] .c-turn.bekle2{--a:#432f66;--k:#694aa8;--s:#bb9af5}html[data-tema=koyu] .c-stuck.bekle1{--a:#4d2623;--k:#83362f;--s:#e8766b}html[data-tema=koyu] .c-stuck.bekle2{--a:#602924;--k:#9c3a32;--s:#ff8b7d}

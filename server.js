@@ -137,7 +137,7 @@ const uzak = require('./uzak.js')({ veri: VERI, gunluk, degisti: () => degisti()
 const girisVarMi = (hesap) => (HESAPLAR[hesap].uzak ? uzak.hazir() : !!hesapDurumu[hesap]);
 const kokMu = (is) => (uzakMi(is) ? uzak.kokler().includes(is.klasor) : is.klasor === KOK);
 const klasorAdi = (is) => (uzakMi(is) ? is.klasor : path.relative(KOK, is.klasor));
-const giris = require('./giris.js')({ veri: VERI, port: PORT, gunluk });
+const giris = require('./giris.js')({ veri: VERI, port: PORT, gunluk, dogrulama: AYAR.DOGRULAMA });
 const ekler = require('./ekler.js')(VERI);
 class Hata extends Error {
   constructor(kod, mesaj) { super(mesaj); this.kod = kod; }
@@ -158,7 +158,7 @@ function durumBildir() {
       gunluk('durum', { ...isBilgi(is), eski, yeni: is.durum, sure: durumZamani.has(is.id) ? Date.now() - durumZamani.get(is.id) : undefined });
       durumZamani.set(is.id, Date.now());
     }
-    if (!eski || eski === is.durum || !BILDIR[is.durum] || (orkMu(is) && is.durum === 'bitti')) continue;
+    if (is.sessiz || !eski || eski === is.durum || !BILDIR[is.durum] || (orkMu(is) && is.durum === 'bitti')) continue;
     bildirim.gonder({ is: is.id, baslik: `${is.isim || is.ad} ${BILDIR[is.durum]}`, metin: (is.isim ? is.ad + '\n' : '') + is.ozet.slice(0, 300) });
   }
 }
@@ -564,7 +564,7 @@ function mesajGonder(is, metin, kim = 'sen', ekli = [], { istem = metin, ek } = 
   arsivdenCikar(is); // yazılan iş arşivden çıkar
   eskiPlaniKaldir(is);
   mesajEkle(is, kim, metin, { ...ek, ...(ekli.length && { ekler: ekli }) });
-  if (kim === 'sen') grup.kullaniciYazdi(is);
+  if (kim === 'sen') { grup.kullaniciYazdi(is); delete is.sessiz; } // cevap yazılınca bildirim yeniden açılır
   if (ekli.length) is.ekler = [...(is.ekler || []), ...ekli.map((b) => b.id)];
   is.soruSordu = kim === 'arkadas' || /\?\s*$/.test(metin); // araya giren mesaj, önceden beklenen onayı unutturmasın
   is.bekleyen.push(istem + ekler.metin(ekli, uzakMi(is)));
@@ -873,6 +873,15 @@ const uclar = {
     degisti();
     return {};
   },
+  // Sessiz iş bildirim göndermez, kartı titremez ve koyulaşmaz. Kullanıcı karta yazınca kendiliğinden biter.
+  'POST /api/sessiz': (g) => {
+    const is = isBul(g.id);
+    if (orkMu(is)) throw new Hata(400, 'Kâhya sessize alınamaz');
+    if (g.ac === true) is.sessiz = true;
+    else delete is.sessiz;
+    degisti();
+    return {};
+  },
   // Arşiv: kart ve konuşma olduğu gibi kalır, yalnız ana ekrandan kalkar.
   'POST /api/arsiv': async (g) => {
     const is = isBul(g.id);
@@ -1043,7 +1052,7 @@ const uclar = {
   'GET /api/bildirim': () => ({ anahtar: bildirim.acik }),
   'POST /api/bildirim': (g, _, kim) => { bildirim.abone(g.adres, kim, g.deneme === true); return {}; },
   'POST /api/bildirim-kapat': (g) => { bildirim.birak(String(g.adres)); return {}; },
-  'POST /api/bildirimler': (g, _, kim) => ({ liste: bildirim.al(String(g.adres), kim), bekleyen: isler.filter((is) => !is.arsiv && ['onay_bekliyor', 'sira_sende', 'takildi'].includes(is.durum) && !orkMu(is)).length }),
+  'POST /api/bildirimler': (g, _, kim) => ({ liste: bildirim.al(String(g.adres), kim), bekleyen: isler.filter((is) => !is.arsiv && !is.sessiz && ['onay_bekliyor', 'sira_sende', 'takildi'].includes(is.durum) && !orkMu(is)).length }),
 };
 
 const IC_UCLAR = new Set(['POST /api/yeni', 'GET /api/isler', 'GET /api/is', 'POST /api/mesaj', 'GET /api/grup/arkadaslar', 'GET /api/grup/oku', 'POST /api/grup/ileti', 'POST /api/grup/dosya']); // orkestratörün araçları
@@ -1082,7 +1091,7 @@ async function grupDosyasi(istek, q) {
   const not = String(q.get('not') || '').slice(0, 300) || ek.ad;
   grup.dosyaIste(g, is, a, ek, not);
   gunluk('grup', { grup: g.id, ne: 'dosya_istek', kimden: is.isim, kime: a.isim, boy: ek.boy });
-  bildirim.gonder({ is: is.id, baslik: `${is.isim} dosya göndermek istiyor`, metin: `${ek.ad} → ${a.isim}\n${not}` });
+  if (!is.sessiz) bildirim.gonder({ is: is.id, baslik: `${is.isim} dosya göndermek istiyor`, metin: `${ek.ad} → ${a.isim}\n${not}` });
   degisti();
   return {};
 }
@@ -1107,7 +1116,17 @@ async function karsila(istek, yanit) {
     const dosya = (ad, tur) => yanit.writeHead(200, { 'Content-Type': tur, 'Content-Security-Policy': CSP }).end(fs.readFileSync(path.join(__dirname, 'public', ad)));
     if (adres === 'GET /') {
       const HTML = 'text/html; charset=utf-8';
-      return dosya(kim ? 'index.html' : 'giris.html', HTML);
+      if (!kim) return dosya('giris.html', HTML);
+      try {
+        await giris.denetle(kim, true);
+        return dosya('index.html', HTML);
+      } catch (e) {
+        if (!e.kod) throw e;
+        // Hesap doğrulanamadı: giriş ekranı nedeniyle birlikte gelir.
+        const not = `<div id="hata" role="alert">${e.message}${e.kod === 503 ? ' <a href="/">Yeniden dene</a>' : ''}</div>`;
+        const sayfa = fs.readFileSync(path.join(__dirname, 'public/giris.html'), 'utf8').replace('<div id="hata" role="alert" hidden></div>', () => not);
+        return yanit.writeHead(200, { 'Content-Type': HTML, 'Content-Security-Policy': CSP }).end(sayfa);
+      }
     }
     if (istek.method === 'GET' && Object.hasOwn(ACIK_DOSYA, url.pathname)) return dosya(url.pathname, ACIK_DOSYA[url.pathname]);
     if (adres === 'GET /grup-mcp.js') return dosya('../grup-mcp.js', JS);
@@ -1151,6 +1170,7 @@ async function karsila(istek, yanit) {
       acikEkraniKapat((k) => k === kim);
       return json(200, {});
     }
+    if (kim) await giris.denetle(kim);
     if (istek.method === 'GET' && Object.hasOwn(DOSYA, url.pathname)) return dosya(url.pathname, DOSYA[url.pathname]);
     if (adres === 'GET /api/canli') {
       yanit.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8' });
@@ -1201,7 +1221,7 @@ if (AG_PORT) {
     });
   }).listen(AG_PORT, '127.0.0.1', () => console.log(`Yerel ağ girişi (HTTPS): 127.0.0.1:${AG_PORT}`));
 }
-if (!require('./kullanici.js').varMi()) console.log('Henüz kullanıcı yok. Panele girebilmek için: node kullanici.js <ad>');
+if (!AYAR.DOGRULAMA && !require('./kullanici.js').varMi()) console.log('Henüz kullanıcı yok. Panele girebilmek için: node kullanici.js <ad>');
 gunluk('panel_basladi', { is: isler.length });
 cevreyiYokla().then(() => { siradakileriBaslat(); if (istemciler.size) kotaYokla(); });
 setInterval(() => istemciler.size && kotaYokla(), 60000);
@@ -1215,7 +1235,7 @@ function ekleriTemizle() {
 ekleriTemizle();
 setInterval(ekleriTemizle, 6 * 3600e3);
 setInterval(() => {
-  acikEkraniKapat((k) => !giris.gecerli(k)); // süresi dolan ya da şifresi değişen giriş
+  acikEkraniKapat((k) => !giris.gecerli(k) || giris.bayatMi(k)); // süresi dolan ya da şifresi değişen giriş; bayatsa ekran yeniden bağlanır, hesap sorulur
   for (const c of istemciler.keys()) c.write(': canlı\n\n');
 }, 25000);
 for (const s of ['SIGTERM', 'SIGINT'])

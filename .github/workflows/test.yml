@@ -1,7 +1,7 @@
 name: test
 on:
   push:
-    branches: [main, gelistirme]
+    branches: [main, develop]
   pull_request:
   workflow_dispatch:
 permissions:

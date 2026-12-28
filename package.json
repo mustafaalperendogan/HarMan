@@ -8,6 +8,6 @@
   "scripts": {
     "start": "node server.js",
     "kullanici": "node kullanici.js",
-    "test": "node --test test/panel.test.js"
+    "test": "node --test test/*.test.js"
   }
 }
