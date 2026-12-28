@@ -158,7 +158,7 @@ function durumBildir() {
       gunluk('durum', { ...isBilgi(is), eski, yeni: is.durum, sure: durumZamani.has(is.id) ? Date.now() - durumZamani.get(is.id) : undefined });
       durumZamani.set(is.id, Date.now());
     }
-    if (!eski || eski === is.durum || !BILDIR[is.durum] || (orkMu(is) && is.durum === 'bitti')) continue;
+    if (is.sessiz || !eski || eski === is.durum || !BILDIR[is.durum] || (orkMu(is) && is.durum === 'bitti')) continue;
     bildirim.gonder({ is: is.id, baslik: `${is.isim || is.ad} ${BILDIR[is.durum]}`, metin: (is.isim ? is.ad + '\n' : '') + is.ozet.slice(0, 300) });
   }
 }
@@ -564,7 +564,7 @@ function mesajGonder(is, metin, kim = 'sen', ekli = [], { istem = metin, ek } = 
   arsivdenCikar(is); // yazılan iş arşivden çıkar
   eskiPlaniKaldir(is);
   mesajEkle(is, kim, metin, { ...ek, ...(ekli.length && { ekler: ekli }) });
-  if (kim === 'sen') grup.kullaniciYazdi(is);
+  if (kim === 'sen') { grup.kullaniciYazdi(is); delete is.sessiz; } // cevap yazılınca bildirim yeniden açılır
   if (ekli.length) is.ekler = [...(is.ekler || []), ...ekli.map((b) => b.id)];
   is.soruSordu = kim === 'arkadas' || /\?\s*$/.test(metin); // araya giren mesaj, önceden beklenen onayı unutturmasın
   is.bekleyen.push(istem + ekler.metin(ekli, uzakMi(is)));
@@ -873,6 +873,15 @@ const uclar = {
     degisti();
     return {};
   },
+  // Sessiz iş bildirim göndermez, kartı titremez ve koyulaşmaz. Kullanıcı karta yazınca kendiliğinden biter.
+  'POST /api/sessiz': (g) => {
+    const is = isBul(g.id);
+    if (orkMu(is)) throw new Hata(400, 'Kâhya sessize alınamaz');
+    if (g.ac === true) is.sessiz = true;
+    else delete is.sessiz;
+    degisti();
+    return {};
+  },
   // Arşiv: kart ve konuşma olduğu gibi kalır, yalnız ana ekrandan kalkar.
   'POST /api/arsiv': async (g) => {
     const is = isBul(g.id);
@@ -1043,7 +1052,7 @@ const uclar = {
   'GET /api/bildirim': () => ({ anahtar: bildirim.acik }),
   'POST /api/bildirim': (g, _, kim) => { bildirim.abone(g.adres, kim, g.deneme === true); return {}; },
   'POST /api/bildirim-kapat': (g) => { bildirim.birak(String(g.adres)); return {}; },
-  'POST /api/bildirimler': (g, _, kim) => ({ liste: bildirim.al(String(g.adres), kim), bekleyen: isler.filter((is) => !is.arsiv && ['onay_bekliyor', 'sira_sende', 'takildi'].includes(is.durum) && !orkMu(is)).length }),
+  'POST /api/bildirimler': (g, _, kim) => ({ liste: bildirim.al(String(g.adres), kim), bekleyen: isler.filter((is) => !is.arsiv && !is.sessiz && ['onay_bekliyor', 'sira_sende', 'takildi'].includes(is.durum) && !orkMu(is)).length }),
 };
 
 const IC_UCLAR = new Set(['POST /api/yeni', 'GET /api/isler', 'GET /api/is', 'POST /api/mesaj', 'GET /api/grup/arkadaslar', 'GET /api/grup/oku', 'POST /api/grup/ileti', 'POST /api/grup/dosya']); // orkestratörün araçları
@@ -1082,7 +1091,7 @@ async function grupDosyasi(istek, q) {
   const not = String(q.get('not') || '').slice(0, 300) || ek.ad;
   grup.dosyaIste(g, is, a, ek, not);
   gunluk('grup', { grup: g.id, ne: 'dosya_istek', kimden: is.isim, kime: a.isim, boy: ek.boy });
-  bildirim.gonder({ is: is.id, baslik: `${is.isim} dosya göndermek istiyor`, metin: `${ek.ad} → ${a.isim}\n${not}` });
+  if (!is.sessiz) bildirim.gonder({ is: is.id, baslik: `${is.isim} dosya göndermek istiyor`, metin: `${ek.ad} → ${a.isim}\n${not}` });
   degisti();
   return {};
 }

@@ -275,6 +275,9 @@ const kapaliMi = (i) => i.durum === 'bitti' || i.durum === 'iptal';
 const taze = (i) => !i.arsiv && (!kapaliMi(i) || bugunMu(i.zaman));
 const guncelMi = (i) => taze(i) || (!i.arsiv && !!i.grup && veri.isler.some((b) => b.grup === i.grup && taze(b))); // ana ekranda duran; grup dağılmadan birlikte durur
 const suruyorMu = (i) => i.durum === 'calisiyor' || i.durum === 'sirada';
+// Bekleyen kartta sessize alma, sessiz kartta geri açma düğmesi. Üstü çizili zil: kart sessiz.
+const sessizAdi = (i) => (i.sessiz ? 'Bildirimi aç' : 'Sessize al');
+const sessizSimgesi = (i) => (!i.sessiz && !bekliyorMu(i) ? '' : `<button class="kalem ses ${i.sessiz ? 'kapali' : ''}" data-sessiz="${i.id}" title="${i.sessiz ? 'Sessiz: bildirim gelmez. Açmak için bas' : 'Bildirimi durdur'}" aria-label="${esc(i.ad)}: ${sessizAdi(i)}">${simge(i.sessiz ? 'sessiz' : 'zil')}</button>`);
 const arsivSimgesi = (i) => {
   if (!i.arsiv && suruyorMu(i)) return '';
   const ad = i.arsiv ? 'Arşivden çıkar' : 'Arşive ekle';
@@ -316,7 +319,7 @@ const dugmeler = (i) =>
 const BAKMA_SINIRI = 5 * 60000;
 const TITRE_TUR = [9000, 9000, 5000]; // ms, bekleme düzeyine göre; index.html'deki sürelerle aynı
 // Ne zamandır bekliyor: 1 yarım saati, 2 bir saati aştı. Renk ve titreme buna göre belirginleşir.
-const beklemeDuzeyi = (i) => { const dk = bekliyorMu(i) ? (Date.now() - i.zaman) / 60000 : 0; return dk > 60 ? 2 : dk > 30 ? 1 : 0; };
+const beklemeDuzeyi = (i) => { const dk = bekliyorMu(i) && !i.sessiz ? (Date.now() - i.zaman) / 60000 : 0; return dk > 60 ? 2 : dk > 30 ? 1 : 0; };
 let bakilan = {}; // iş id -> son bakış; cihaza özel
 try { bakilan = JSON.parse(localStorage.getItem('bakilan')) || {}; } catch {}
 function bakildi(id) {
@@ -326,15 +329,15 @@ function bakildi(id) {
   bakilan = Object.fromEntries(Object.entries(bakilan).filter(([k]) => k === id || veri.isler.some((i) => i.id === k)));
   try { localStorage.setItem('bakilan', JSON.stringify(bakilan)); } catch {}
 }
-const titresinMi = (i) => bekliyorMu(i) && !i.arsiv && i.id !== acikIs && Date.now() - Math.max(i.zaman, bakilan[i.id] || 0) > BAKMA_SINIRI;
+const titresinMi = (i) => bekliyorMu(i) && !i.sessiz && !i.arsiv && i.id !== acikIs && Date.now() - Math.max(i.zaman, bakilan[i.id] || 0) > BAKMA_SINIRI;
 
 // Simge ve altında ajanın ismi
 const kimlik = (i) => `<div class="kim">${logo(i.model, i.durum === 'calisiyor')}${i.isim ? `<small title="${esc(i.karakter || '')}">${esc(i.isim)}</small>` : orkMu(i) ? '' : '<small>…</small>'}</div>`;
 function kart(i) {
   const y = isYuzdesi(i);
   const sec = secili.has(i.id);
-  return `<article class="c c-${DURUM[i.durum][2]} ${bekliyorMu(i) ? 'att' : ''} ${titresinMi(i) ? 'titre' : ''} ${['', 'bekle1', 'bekle2'][beklemeDuzeyi(i)]} ${sec ? 'sel' : ''}" data-ac="${i.id}" data-durum="${i.durum}" ${guncelMi(i) ? 'draggable="true"' : ''}>
-    <div class="r">${kimlik(i)}<h3><button class="ad" data-ac="${i.id}">${esc(i.ad)}</button><span class="alt-ad"><em title="${esc(i.arac)}">${esc(i.hesapAd)}</em>${kalem(i)}${kapaliMi(i) ? '' : `<button class="kalem" data-iptal="${i.id}" title="Görevi iptal et" aria-label="${esc(i.ad)}: görevi iptal et">⊘</button>`}${arsivSimgesi(i)}<button class="kalem sil" data-sil="${i.id}" title="Kartı sil" aria-label="${esc(i.ad)}: kartı sil"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5h10M6.5 4V2.8h3V4M4.5 4.5l.6 8.7h5.8l.6-8.7M6.8 7v4M9.2 7v4"/></svg></button>${rozet(i.durum)}</span></h3>
+  return `<article class="c c-${DURUM[i.durum][2]} ${bekliyorMu(i) ? 'att' : ''} ${i.sessiz ? 'sessiz' : ''} ${titresinMi(i) ? 'titre' : ''} ${['', 'bekle1', 'bekle2'][beklemeDuzeyi(i)]} ${sec ? 'sel' : ''}" data-ac="${i.id}" data-durum="${i.durum}" ${guncelMi(i) ? 'draggable="true"' : ''}>
+    <div class="r">${kimlik(i)}<h3><button class="ad" data-ac="${i.id}">${esc(i.ad)}</button><span class="alt-ad"><em title="${esc(i.arac)}">${esc(i.hesapAd)}</em>${kalem(i)}${kapaliMi(i) ? '' : `<button class="kalem" data-iptal="${i.id}" title="Görevi iptal et" aria-label="${esc(i.ad)}: görevi iptal et">⊘</button>`}${sessizSimgesi(i)}${arsivSimgesi(i)}<button class="kalem sil" data-sil="${i.id}" title="Kartı sil" aria-label="${esc(i.ad)}: kartı sil"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5h10M6.5 4V2.8h3V4M4.5 4.5l.6 8.7h5.8l.6-8.7M6.8 7v4M9.2 7v4"/></svg></button>${rozet(i.durum)}</span></h3>
       <input type="checkbox" class="k" data-sec="${i.id}" ${sec ? 'checked' : ''} aria-label="${esc(i.ad)} işini seç"></div>
     <p class="m">${esc(i.durum === 'calisiyor' && i.sonArac ? i.sonArac : i.ozet)}</p>
     ${bekliyorMu(i) ? '' /* soru rahat okunsun; ilerleme konuşma panelinde görünür */ : `<div class="r p">${cubuk(y, i.id)}<b>%${y}</b></div><div class="r alt-sat">${kaynakRozeti(i)}<div class="s">${altSatir(i)}</div><button class="akb" data-akis="${i.id}">Yapılan işler</button></div>`}
@@ -394,6 +397,8 @@ const TOPLU = {
   bitir: { ad: 'Tamamla', soru: 'tamamlandı yapılsın mı', sonuc: 'tamamlandı', uygun: (i) => !kapaliMi(i) && !suruyorMu(i), not: (i) => (acikAdim(i) ? `, ${acikAdim(i)} adımı yapılmadı` : '') },
   arsiv: { ad: 'Arşivle', sonuc: 'arşivlendi', ek: { ac: true }, uygun: (i) => !i.arsiv && !suruyorMu(i) },
   cikar: { ad: 'Arşivden çıkar', sonuc: 'arşivden çıkarıldı', yol: 'arsiv', gizli: true, uygun: (i) => i.arsiv },
+  sessiz: { ad: 'Sessize al', sonuc: 'sessize alındı', ek: { ac: true }, uygun: (i) => !i.sessiz && !i.arsiv && !kapaliMi(i) },
+  sesac: { ad: 'Bildirimi aç', sonuc: 'yeniden bildirim gönderecek', yol: 'sessiz', gizli: true, uygun: (i) => i.sessiz },
   durdur: { ad: 'Durdur', soru: 'durdurulsun mu', sonuc: 'durduruldu', uygun: suruyorMu },
   iptal: { ad: 'İptal et', soru: 'iptal edilsin mi', sonuc: 'iptal edildi', uygun: (i) => !kapaliMi(i) },
   sil: { ad: 'Sil', soru: 'panelden silinsin mi', sonuc: 'silindi', uygun: () => true },
@@ -616,6 +621,7 @@ function hepsiniCiz() {
   if (suruklenen) return; // sürüklerken kartlar yerinden oynamasın, bırakınca çizilir
   const gecis = gecisHazirla();
   const guncel = kartlar().filter(guncelMi);
+  const seslenen = guncel.filter((i) => bekliyorMu(i) && !i.sessiz).length;
   const sira = Object.keys(DURUM);
   const gorunen = guncel.filter(gorunurMu);
   const arsiv = kartlar().filter((i) => i.arsiv && gorunurMu(i)).sort((a, b) => b.zaman - a.zaman);
@@ -623,8 +629,8 @@ function hepsiniCiz() {
 
   const web = veri.webOturumlari.filter((o) => !webBulunan || webBulunan.has(o.id));
 
-  navigator.setAppBadge?.(guncel.filter(bekliyorMu).length).catch(() => {}); // uygulama simgesindeki sayı
-  document.title = (guncel.some(bekliyorMu) ? `(${guncel.filter(bekliyorMu).length}) ` : '') + 'HarMan';
+  navigator.setAppBadge?.(seslenen).catch(() => {}); // uygulama simgesindeki sayı
+  document.title = (seslenen ? `(${seslenen}) ` : '') + 'HarMan';
   ciz($('#sayilar'), sira.map((d) => [d, guncel.filter((i) => i.durum === d).length]).filter((x) => x[1]).map(([d, n]) => `<span class="b ${DURUM[d][2]}" title="${n} ${DURUM[d][1]}"><i>${DURUM[d][0]}</i>${n}<span> ${DURUM[d][1]}</span></span>`).join(''));
 
   ciz(
@@ -695,6 +701,7 @@ const SIMGE = {
   atac: 'M13 7.4 7.9 12.5a3 3 0 0 1-4.3-4.3l5.4-5.4a2 2 0 0 1 2.9 2.9l-5.4 5.3a1 1 0 0 1-1.4-1.4L9.9 4.8',
   liste: 'M3 4h.01M3 8h.01M3 12h.01M6 4h7.5M6 8h7.5M6 12h7.5', telefon: 'M5 2h6v12H5zM7.5 12h1', dis: 'M9.5 3H13v3.5M13 3 7.5 8.5M11 9.5V13H3V5h3.5',
   dur: 'M4.5 4.5h7v7h-7z', tamam: 'M3.5 8.5 6.5 11.5 12.5 4.5', iptal: 'M8 2.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11M4.2 11.8l7.6-7.6',
+  zil: 'M4 11.2V7.2a4 4 0 0 1 8 0v4l1 1H3zM6.8 14h2.4', sessiz: 'M4 11.2V7.2a4 4 0 0 1 8 0v4l1 1H3zM6.8 14h2.4M2.2 2.2l11.6 11.6',
   arsiv: 'M2.5 3h11v3h-11zM3.5 6v7h9V6M6.5 8.5h3', cikar: 'M2.5 3h11v3h-11zM3.5 6v7h9V6M8 11.5v-4M6.3 9 8 7.3 9.7 9', yeni: 'M8 3v10M3 8h10',
   sil: 'M3 4.5h10M6.5 4V2.8h3V4M4.5 4.5l.6 8.7h5.8l.6-8.7M6.8 7v4M9.2 7v4', kapat: 'M4 4l8 8M12 4l-8 8',
   ay: 'M13 9.6A5.4 5.4 0 0 1 6.4 3 5.4 5.4 0 1 0 13 9.6z', gunes: 'M8 5.2a2.8 2.8 0 1 1 0 5.6 2.8 2.8 0 0 1 0-5.6M8 1.6v1.3M8 13.1v1.3M1.6 8h1.3M13.1 8h1.3M3.5 3.5l.9.9M11.6 11.6l.9.9M12.5 3.5l-.9.9M4.4 11.6l-.9.9',
@@ -772,6 +779,7 @@ async function detayCiz() {
       (!orkMu(i) && !i.grup && !i.telefon && !i.arsiv && !surer ? arac('Böl', 'bol', `data-bol="${i.id}"`, 'title="İşi birden çok rençbere böl"') : '') +
       (surer ? arac('Durdur', 'dur', `data-durdur="${i.id}"`) : !kapaliMi(i) && !orkMu(i) ? arac('Bitti', 'tamam', `data-bitir="${i.id}"`, 'title="Bitti olarak işaretle"') : '') +
       (kapaliMi(i) || orkMu(i) ? '' : arac('İptal et', 'iptal', `data-iptal="${i.id}"`)) +
+      (orkMu(i) || i.arsiv || (kapaliMi(i) && !i.sessiz) ? '' : arac(sessizAdi(i), i.sessiz ? 'zil' : 'sessiz', `data-sessiz="${i.id}"`)) +
       (orkMu(i) || (!i.arsiv && suruyorMu(i)) ? '' : arac(i.arsiv ? 'Arşivden çıkar' : 'Arşivle', i.arsiv ? 'cikar' : 'arsiv', `data-arsiv="${i.id}"`)) +
       arac(orkMu(i) ? 'Yeni konuşma' : 'Sil', orkMu(i) ? 'yeni' : 'sil', `data-sil="${i.id}"`, orkMu(i) ? '' : 'class="d-sil"')
   );
@@ -1339,6 +1347,13 @@ document.addEventListener('click', (o) => {
   }
   if (h.id === 'webAc') { webAcik = !webAcik; return hepsiniCiz(); }
   if (h.id === 'arsiv') { arsivAcik = !arsivAcik; return hepsiniCiz(); }
+  if (d.sessiz) {
+    const i = veri.isler.find((x) => x.id === d.sessiz);
+    return dene(async () => {
+      await api('/api/sessiz', { id: i.id, ac: !i.sessiz });
+      bildir(i.sessiz ? `“${i.ad}” yeniden bildirim gönderecek.` : `“${i.ad}” sessize alındı. Cevap yazınca bildirimler yeniden açılır.`);
+    });
+  }
   if (d.arsiv) {
     const i = veri.isler.find((x) => x.id === d.arsiv);
     return dene(async () => {

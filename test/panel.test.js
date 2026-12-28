@@ -4,6 +4,7 @@ const { spawn } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const http = require('node:http');
 
 const KLASOR = fs.mkdtempSync(path.join(os.tmpdir(), 'harman-test-'));
 const PORT = 4900 + Math.floor(Math.random() * 90);
@@ -15,6 +16,8 @@ const kullanicilar = require('../kullanici.js');
 const { metniCoz } = require('../kota.js');
 
 let surec;
+let uyandirma = 0; // sahte bildirim servisine gelen istek
+const servis = http.createServer((_, y) => { uyandirma++; y.writeHead(201).end(); });
 let cerez = '';
 const bekle = (ms) => new Promise((r) => setTimeout(r, ms));
 const istek = (yontem, yol, govde, baslik = {}) =>
@@ -29,16 +32,18 @@ async function durumBekle(id, durum) {
 }
 
 before(async () => {
+  await new Promise((r) => servis.listen(0, '127.0.0.1', r));
   const claude = path.join(KLASOR, 'claude');
   fs.copyFileSync(path.join(__dirname, 'sahte-claude.js'), claude);
   fs.chmodSync(claude, 0o755);
   await kullanicilar.kaydet('deneme', SIFRE);
-  surec = spawn(process.execPath, [path.join(__dirname, '../server.js')], { env: { ...process.env, PANEL_PORT: PORT, PANEL_CLAUDE: claude }, stdio: 'inherit' });
+  surec = spawn(process.execPath, [path.join(__dirname, '../server.js')], { env: { ...process.env, PANEL_PORT: PORT, PANEL_CLAUDE: claude, PANEL_PUSH_TEST: `http://127.0.0.1:${servis.address().port}` }, stdio: 'inherit' });
   for (let n = 0; n < 50; n++) { try { await fetch(U); break; } catch { await bekle(100); } }
 });
 after(async () => {
   const kapandi = new Promise((r) => surec.on('exit', r));
   surec.kill();
+  servis.close();
   await kapandi;
   fs.rmSync(KLASOR, { recursive: true, force: true });
 });
@@ -72,6 +77,31 @@ test('iş çalışır, uygun rençber seçilir', async () => {
 test('soru soran iş onay bekler', async () => {
   const { id } = await (await istek('POST', '/api/yeni', { ad: 'Soru', hesap: 'claude', metin: 'SOR' })).json();
   assert.equal((await durumBekle(id, 'onay_bekliyor')).ozet, 'Yazayım mı?');
+});
+test('sessize alınan iş bildirim göndermez, cevap yazınca yeniden gönderir', async () => {
+  const adres = `http://127.0.0.1:${servis.address().port}/cihaz`;
+  const bekleyen = async () => (await (await istek('POST', '/api/bildirimler', { adres })).json()).bekleyen;
+  const { id } = await (await istek('POST', '/api/yeni', { ad: 'Sessiz', hesap: 'claude', metin: 'SOR' })).json();
+  await durumBekle(id, 'onay_bekliyor');
+  const once = await bekleyen();
+  await istek('POST', '/api/bildirim', { adres });
+  assert.equal((await istek('POST', '/api/sessiz', { id, ac: true })).status, 200);
+  assert.equal(await bekleyen(), once - 1); // simgedeki sayıdan da düşer
+
+  // Çalışırken sessize alınan iş soru sorunca bildirim gitmez.
+  uyandirma = 0;
+  const { id: yavas } = await (await istek('POST', '/api/yeni', { ad: 'Yavaş', hesap: 'claude', metin: 'YAVAS SOR' })).json();
+  await istek('POST', '/api/sessiz', { id: yavas, ac: true });
+  await durumBekle(yavas, 'onay_bekliyor');
+  await bekle(400);
+  assert.equal(uyandirma, 0);
+
+  // Cevap yazılınca sessizlik biter; yeni soru bildirim gönderir.
+  await istek('POST', '/api/mesaj', { idler: [id], metin: 'YAVAS SOR' });
+  await durumBekle(id, 'onay_bekliyor');
+  await bekle(400);
+  assert.equal(uyandirma, 1);
+  assert.equal(await bekleyen(), once);
 });
 test('çalışma klasörünün dışı seçilemez', async () => {
   assert.equal((await istek('POST', '/api/yeni', { ad: 'x', hesap: 'claude', metin: 'x', klasor: '/etc' })).status, 400);
