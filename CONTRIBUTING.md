@@ -31,7 +31,8 @@ Büyük bir değişiklikten önce konu (issue) açıp konuşalım.
 | Dosya | İş |
 |---|---|
 | `server.js` | Sunucu, kuyruk, ajan süreçleri |
-| `ayar.js`, `kullanici.js`, `giris.js` | Ayarlar, kullanıcılar, giriş |
+| `ayar.js`, `kullanici.js`, `giris.js` | Kurulum ayarları, kullanıcılar, giriş |
+| `parametre.js`, `public/isgunu.js` | Ekrandaki Ayarlar, iş günü hesabı |
 | `panel-mcp.js` | Rençberin durum bildirme, Kâhya'nın rençber açma araçları |
 | `grup.js`, `grup-mcp.js` | Bölünen iş ve haberleşme |
 | `uzak.js`, `public/ev-baglanti.js` | Uzak makine: panel tarafı ve orada çalışan program |
