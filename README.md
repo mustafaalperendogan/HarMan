@@ -51,6 +51,7 @@ Sonra <http://localhost:4780> adresini aç.
 | `hesaplar` | Claude hesapları. `configDir` verilirse o hesap `CLAUDE_CONFIG_DIR` ile ayrılır |
 | `ikiDuzey` | Alt klasörleri de listede görünecek klasörler |
 | `disAdres` | Paneli HTTPS ile sunduğun adres, ör. Tailscale adın |
+| `dogrulama` | Kendi giriş doğrulaman: [docs/GIRIS.md](docs/GIRIS.md) |
 
 ### Telefondan ve başka bilgisayardan
 

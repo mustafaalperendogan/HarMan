@@ -8,8 +8,10 @@
 ## Nasıl
 
 1. Depoyu kendi hesabına kopyala (Fork).
-2. `gelistirme` dalından bir dal aç: `git switch -c ozellik/kisa-ad origin/gelistirme`
-3. Değiştir, `npm test` çalıştır.
+2. `gelistirme` dalından tek işlik bir dal aç: `git switch -c feature/kisa-ad origin/gelistirme`
+   - `feature/` yeni özellik, `bugfix/` hata düzeltme, `docs/` belge, `chore/` bakım
+   - `hotfix/` yalnız yayındaki acil hata içindir; `main` dalından açılır, oraya önerilir
+3. Değiştir, davranış değiştiyse test ekle, `npm test` çalıştır. Commit başlığı `feat:`, `fix:`, `docs:`, `test:`, `refactor:` ya da `chore:` ile başlar.
 4. `gelistirme` dalına değişiklik önerisi (pull request) aç. Neyi neden değiştirdiğini ve nasıl denediğini yaz; ekran değiştiyse görüntü ekle.
 
 Büyük bir değişiklikten önce konu (issue) açıp konuşalım.
