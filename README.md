@@ -15,6 +15,7 @@ Birden çok yapay zekâ ajanını tek ekrandan başlat, izle ve yönet.
 - Her iş bir kartta görünür: durumu, adımları, o anda ne yaptığı. Karar gereken iş öne çıkar, telefona bildirim gider.
 - Bir iş birden çok rençbere bölünebilir; aynı işteki rençberler birbirine yazar.
 - Uzaktaki bir makine panele bağlanabilir. Makineler arasında dosya yalnız sen onaylayınca geçer.
+- Bir kart sessize alınabilir: bildirim göndermez, titremez; cevap yazınca kendiliğinden açılır.
 - Dosya ekleme, dikte, arama, arşiv, toplu komut, kullanım sınırları, açık ve koyu mod, telefona uygulama gibi yükleme.
 
 | İş bölme ve haberleşme | Dosya onayı |
