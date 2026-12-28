@@ -83,7 +83,7 @@ Proje erken aşamadadır.
 
 ## Katkı
 
-`gelistirme` dalından yeni bir dal aç ve değişikliğini `gelistirme` dalına öner. Ayrıntı: [CONTRIBUTING.md](CONTRIBUTING.md)
+`develop` dalından yeni bir dal aç ve değişikliğini `develop` dalına öner. Ayrıntı: [CONTRIBUTING.md](CONTRIBUTING.md)
 
 ## Lisans
 

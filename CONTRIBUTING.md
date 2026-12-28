@@ -3,16 +3,17 @@
 ## Dallar
 
 - `main`: kullanıma hazır sürüm. Doğrudan değiştirilmez.
-- `gelistirme`: yeni değişikliklerin toplandığı dal. Öneriler buraya açılır.
+- `develop`: yeni değişikliklerin toplandığı dal. Öneriler buraya açılır.
 
 ## Nasıl
 
 1. Depoyu kendi hesabına kopyala (Fork).
-2. `gelistirme` dalından tek işlik bir dal aç: `git switch -c feature/kisa-ad origin/gelistirme`
+2. `develop` dalından tek işlik bir dal aç: `git switch -c feature/short-name origin/develop`
+   - Dal adı İngilizce, küçük harfli ve tirelidir, ör. `feature/mute-notifications`
    - `feature/` yeni özellik, `bugfix/` hata düzeltme, `docs/` belge, `chore/` bakım
    - `hotfix/` yalnız yayındaki acil hata içindir; `main` dalından açılır, oraya önerilir
 3. Değiştir, davranış değiştiyse test ekle, `npm test` çalıştır. Commit başlığı `feat:`, `fix:`, `docs:`, `test:`, `refactor:` ya da `chore:` ile başlar.
-4. `gelistirme` dalına değişiklik önerisi (pull request) aç. Neyi neden değiştirdiğini ve nasıl denediğini yaz; ekran değiştiyse görüntü ekle.
+4. `develop` dalına değişiklik önerisi (pull request) aç. Neyi neden değiştirdiğini ve nasıl denediğini yaz; ekran değiştiyse görüntü ekle.
 
 Büyük bir değişiklikten önce konu (issue) açıp konuşalım.
 
