@@ -1086,6 +1086,9 @@ if (DIS) ADRESLER.set(DIS, `https://${DIS}`);
 // Yerel ağ: AG_PORT'a gelen HTTPS (gerekirse başka bir yönlendirmenin arkasından); adresler tarayıcıda yazıldığı gibi, port dahil.
 const { AG_PORT } = AYAR;
 for (const h of AYAR.AG_ADRESLER) ADRESLER.set(h, `https://${h}`);
+// Cloudflare Tunnel: bu makinedeki cloudflared şifresiz porta bağlanır; ad yalnız oradan kabul edilir.
+const TUNEL = AYAR.TUNEL_ADRES;
+if (TUNEL) ADRESLER.set(TUNEL, `https://${TUNEL}`);
 // Sayfa dosyaları. Açık olanlar giriş ekranı ve uygulama kurulumu içindir, veri içermez.
 const JS = 'text/javascript; charset=utf-8';
 const ACIK_DOSYA = {
@@ -1128,7 +1131,8 @@ async function karsila(istek, yanit) {
   try {
     // Ajanlar izinsiz çalıştığı için başka bir web sitesinin panele istek atması engellenir.
     const kaynak = ADRESLER.get(istek.headers.host);
-    if (!kaynak) throw new Hata(403, 'İzinsiz adres');
+    const tunelden = !!TUNEL && istek.headers.host === TUNEL;
+    if (!kaynak || (tunelden && istek.socket.encrypted)) throw new Hata(403, 'İzinsiz adres');
     if (istek.method !== 'GET' && istek.headers.origin !== kaynak) throw new Hata(403, 'İzinsiz kaynak');
 
     const url = new URL(istek.url, 'http://x');
@@ -1160,7 +1164,7 @@ async function karsila(istek, yanit) {
       try { return JSON.parse(govde || '{}') || {}; } catch { throw new Hata(400, 'Geçersiz JSON'); }
     };
     if (adres === 'POST /api/giris') {
-      yanit.setHeader('Set-Cookie', await giris.gir(await govdeAl(), kaynak.startsWith('https:')));
+      yanit.setHeader('Set-Cookie', await giris.gir(await govdeAl(), kaynak.startsWith('https:'), tunelden ? String(istek.headers['cf-connecting-ip'] || 'tunel') : ''));
       return json(200, {});
     }
     if (adres === 'POST /api/uzak/esles') return json(200, uzak.esles((await govdeAl()).kod));
