@@ -9,7 +9,7 @@ const SURE = 12 * 3600e3; // “beni hatırla” seçilmezse girişin süresi (t
 const HATIRLA = 30 * 24 * 3600e3;
 const TAZE = 60e3; // art arda yenilemede hesap yeniden sorulmaz
 const ARA = 12 * 3600e3; // açık kalan ekranda hesap en geç bu arayla yeniden sorulur
-const DENEME = 5; // bir ziyaretçiden dakikada en fazla
+const DENEME = 5; // dakikada en fazla
 
 const ozet = (m) => createHash('sha256').update(m).digest('hex');
 const hata = (kod, mesaj) => Object.assign(new Error(mesaj), { kod });
@@ -34,7 +34,7 @@ module.exports = function girisKur({ veri, port, gunluk, dogrulama }) {
   const gecerli = (k) => !!k && Object.hasOwn(girisler, k) && girisler[k].bitis > Date.now() && girisler[k].surum === kullanicilar.surum(girisler[k].kullanici);
   const cerez = (deger, saniye, https) => `${CEREZ}=${deger}; Path=/; HttpOnly; SameSite=Strict${saniye === null ? '' : `; Max-Age=${saniye}`}${https ? '; Secure' : ''}`;
 
-  let denemeler = []; // { kimden, zaman }
+  let denemeler = [];
   const suren = new Map(); // aynı anda gelen istekler tek kontrolü bekler
 
   return {
@@ -67,13 +67,12 @@ module.exports = function girisKur({ veri, port, gunluk, dogrulama }) {
       return g.length === b.length && timingSafeEqual(g, b);
     },
     // Doğruysa tarayıcıya verilecek çerezi döner.
-    // kimden: deneme sınırı bunun için ayrı sayılır (tünelden gelende ziyaretçinin IP'si, diğerlerinde ortak).
-    async gir({ kullanici, sifre, hatirla }, https, kimden = '') {
+    async gir({ kullanici, sifre, hatirla }, https) {
       if (typeof kullanici !== 'string' || typeof sifre !== 'string' || !kullanici.trim() || !sifre) throw hata(400, 'Kullanıcı adını ve şifreni yaz.');
       const simdi = Date.now();
-      denemeler = denemeler.filter((d) => d.zaman > simdi - 60000);
-      if (denemeler.filter((d) => d.kimden === kimden).length >= DENEME) throw hata(429, 'Çok fazla deneme oldu, bir dakika bekle.');
-      denemeler.push({ kimden, zaman: simdi });
+      denemeler = denemeler.filter((z) => z > simdi - 60000);
+      if (denemeler.length >= DENEME) throw hata(429, 'Çok fazla deneme oldu, bir dakika bekle.');
+      denemeler.push(simdi);
       const ad = kullanici.trim().toLowerCase();
       // Kendi doğrulamada izinli olmayan ad dış servise hiç sorulmaz; hata mesajı yanlış şifreyle aynıdır.
       const dogru = (!dogrulama || kullanicilar.surum(ad)) && (await kullanicilar.dogrula(ad, sifre));
@@ -86,7 +85,7 @@ module.exports = function girisKur({ veri, port, gunluk, dogrulama }) {
       girisler = Object.fromEntries(Object.entries(girisler).filter(([k]) => gecerli(k)));
       girisler[ozet(anahtar)] = { kullanici: ad, surum: kullanicilar.surum(ad), hatirla: hatirla === true, dogrulandi: Date.now(), bitis: Date.now() + (hatirla === true ? HATIRLA : SURE) };
       yaz();
-      denemeler = denemeler.filter((d) => d.kimden !== kimden);
+      denemeler = [];
       gunluk('giris', { hatirla: hatirla === true, dis: https });
       console.log(`Giriş yapıldı: ${ad}`);
       return cerez(anahtar, hatirla === true ? HATIRLA / 1000 : null, https);
