@@ -126,7 +126,7 @@ Working directory: ${a.klasor}. Machine: ${os.type()} ${os.release()}. Date: ${n
 (async () => {
   let ham = '';
   for await (const p of process.stdin.setEncoding('utf8')) ham += p;
-  const a = JSON.parse(ham); // { adres, anahtar, model, baglam, caba, klasor, sistem, istem, dosya, catal, mcp }
+  const a = JSON.parse(ham); // { adres, anahtar, model, baglam, caba, klasor, sistem, istem, dosya, catal, mcp, saltOkunur }
   const acik = openrouterMi(a.adres);
   let l = fs.existsSync(a.dosya) ? oku(a.dosya) : a.catal ? oku(a.catal) : [];
   const butunuYaz = () => {
@@ -139,7 +139,7 @@ Working directory: ${a.klasor}. Machine: ${os.type()} ${os.release()}. Date: ${n
   ekle({ role: 'user', content: a.istem });
   yaz({ type: 'system', subtype: 'init', model: a.model });
 
-  const araclar = new Map(Object.entries(ARACLAR).map(([ad, x]) => [ad, { ...x, sema: { type: 'object', properties: x.alanlar, required: x.zorunlu } }]));
+  const araclar = new Map(Object.entries(ARACLAR).filter(([ad]) => !a.saltOkunur || (ad !== 'Write' && ad !== 'Edit')).map(([ad, x]) => [ad, { ...x, sema: { type: 'object', properties: x.alanlar, required: x.zorunlu } }]));
   for (const [ad, m] of Object.entries(a.mcp)) for (const [k, x] of await mcpAc(ad, m)) araclar.set(k, x);
   const tools = [...araclar].map(([name, x]) => ({ type: 'function', function: { name, description: x.aciklama, parameters: x.sema } }));
   const sistem = { role: 'system', content: `${temelSistem(a)}\n\n${a.sistem}` };
@@ -147,13 +147,19 @@ Working directory: ${a.klasor}. Machine: ${os.type()} ${os.release()}. Date: ${n
   const basladi = Date.now();
   let apiSuresi = 0;
 
+  // Yönlendirici (ör. openrouter/free) her istekte başka model seçebilir. Konuşmanın tamamı her istekte gittiği için geçmiş kaybolmaz;
+  // ama bir modelin düşünme blokları başka modele verilmez.
+  let gercek = a.model;
+  const degisken = () => !gercek.startsWith(a.model.replace(/:.*$/, ''));
+  const dusuncesiz = ({ reasoning, reasoning_details, reasoning_content, ...m }) => m;
   async function sor(messages, aracli = true) {
-    const govde = { model: a.model, messages, ...(aracli && { tools }), ...(a.caba && (acik ? { reasoning: { effort: a.caba } } : { reasoning_effort: ['xhigh', 'max'].includes(a.caba) ? 'high' : a.caba })) };
+    const govde = { model: a.model, messages: degisken() ? messages.map(dusuncesiz) : messages, ...(aracli && { tools }), ...(a.caba && (acik ? { reasoning: { effort: a.caba } } : { reasoning_effort: ['xhigh', 'max'].includes(a.caba) ? 'high' : a.caba })) };
     for (let deneme = 0; ; deneme++) {
       const t = Date.now();
       try {
         const j = await apiIstek(a, '/chat/completions', govde);
         apiSuresi += Date.now() - t;
+        if (typeof j.model === 'string' && j.model) gercek = j.model;
         const u = j.usage || {};
         top.istek++;
         top.girdi += u.prompt_tokens || 0;
@@ -180,7 +186,7 @@ Working directory: ${a.klasor}. Machine: ${os.type()} ${os.release()}. Date: ${n
   const metinAl = (c) => (typeof c === 'string' ? c : Array.isArray(c) ? c.map((b) => b.text || '').join('') : '').trim();
 
   const sonuc = (is_error, result) => yaz({
-    type: 'result', subtype: is_error ? 'error' : 'success', is_error, result, num_turns: top.istek, duration_ms: Date.now() - basladi, duration_api_ms: apiSuresi, modelUsage: { [a.model]: {} },
+    type: 'result', subtype: is_error ? 'error' : 'success', is_error, result, num_turns: top.istek, duration_ms: Date.now() - basladi, duration_api_ms: apiSuresi, model: gercek, modelUsage: { [gercek]: {} },
     ...(top.maliyetVar && { total_cost_usd: top.maliyet }), usage: { input_tokens: top.girdi - top.onbellek, cache_read_input_tokens: top.onbellek, output_tokens: top.cikti },
   });
   try {
@@ -201,7 +207,7 @@ Working directory: ${a.klasor}. Machine: ${os.type()} ${os.release()}. Date: ${n
       for (const c of cagrilar) {
         const ad = c.function?.name || '';
         const cagri = (input) => yaz({ type: 'assistant', message: { content: [{ type: 'tool_use', id: c.id, name: ad, input }] } });
-        const durum = ad === 'mcp__panel__durum_bildir'; // geri çevrilen bildirim karta yazılmaz
+        const durum = /^mcp__panel__(durum_bildir|hakem_karari|hakem_sor)$/.test(ad); // geri çevrilen bildirim karta yazılmaz
         let g;
         let cikti;
         let hata = false;

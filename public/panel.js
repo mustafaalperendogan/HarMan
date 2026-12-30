@@ -82,6 +82,7 @@ const KAYNAK = {
   zamanlayici: ['Zamanlayıcı', '<circle cx="8" cy="8" r="5.5"/><path d="M8 5v3.2l2 1.3"/>'],
   jira: ['Jira', '<path d="M2.5 4.5h11v2.2a1.4 1.4 0 0 0 0 2.6v2.2h-11V9.3a1.4 1.4 0 0 0 0-2.6zM9.5 4.5v7"/>'],
   mail: ['Mail', '<path d="M2.5 4h11v8h-11zM2.5 4.5 8 9l5.5-4.5"/>'],
+  hakem: ['Hakem', '<path d="M8 2.500v11M4.500 13.500h7M3 4.500h10M3 4.500 1.500 9a1.800 1.800 0 0 0 3 0zM13 4.500 11.500 9a1.800 1.800 0 0 0 3 0z"/>'],
   ajan: ['Kâhya', '<path d="M3 6h10v7H3zM8 6V3M6 9v1M10 9v1"/>'],
 };
 const kaynakRozeti = (i) => {
@@ -274,7 +275,9 @@ const bekliyorMu = (i) => ['onay_bekliyor', 'sira_sende', 'takildi'].includes(i.
 const ertelendiMi = (i) => !!i.ertele && !i.arsiv && bekliyorMu(i);
 const kapaliMi = (i) => i.durum === 'bitti' || i.durum === 'iptal';
 const taze = (i) => !i.arsiv && (!kapaliMi(i) || bugunMu(i.zaman));
-const guncelMi = (i) => taze(i) || (!i.arsiv && !!i.grup && veri.isler.some((b) => b.grup === i.grup && taze(b))); // ana ekranda duran; grup dağılmadan birlikte durur
+// Hakem, denetlediği işin yanında durur ve onunla birlikte kalkar.
+const hakemIsi = (i) => i.hakemlik && veri.isler.find((b) => b.id === i.hakemlik && b.hakem?.isId === i.id);
+const guncelMi = (i) => (hakemIsi(i) && !i.arsiv ? guncelMi(hakemIsi(i)) : taze(i)) || (!i.arsiv && !!i.grup && veri.isler.some((b) => b.grup === i.grup && taze(b))); // ana ekranda duran; grup dağılmadan birlikte durur
 const suruyorMu = (i) => i.durum === 'calisiyor' || i.durum === 'sirada';
 const ertelemeSimgesi = (i) => (!bekliyorMu(i) || i.arsiv ? '' : `<button class="kalem" data-ertele="${i.id}" title="Ertele" aria-label="${esc(i.ad)}: ertele">${simge('saat')}</button>`);
 // Bekleyen kartta sessize alma, sessiz kartta geri açma düğmesi. Üstü çizili zil: kart sessiz.
@@ -311,6 +314,14 @@ function sonCalisma(i) {
   const tarih = d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', ...(d.getFullYear() !== new Date().getFullYear() && { year: 'numeric' }) });
   return `<small class="son-c" title="Son çalışma">${tarih} ${saat(d)} (${once(i.sonCalisma)})</small>`;
 }
+// Denetlenen işin kartında hakemin son durumu
+function hakemDurumu(h) {
+  const puan = h.puan === undefined ? '' : ` ${String(h.puan).replace('.', ',')}/10`;
+  return { bekliyor: puan ? `Hakem${puan}` : 'Hakem hazır', denetliyor: `Hakem bakıyor · ${h.tur}. tur`, soruyor: 'Hakem bilgi istedi', duzeltiyor: `Hakem${puan} · düzeltiliyor`, gecti: `Hakem${puan} · ${h.acik ? 'eksik doğrulandı' : 'geçti'}`, sinir: `Hakem${puan} · ciddi hata kaldı`, hata: 'Hakem bakamadı' }[h.durum];
+}
+const altEtiket = (i) => `<div class="alt-e">${sonCalisma(i)}${i.hakem ? `<small class="hk-c ${['sinir', 'hata'].includes(i.hakem.durum) ? 'kotu' : ''}">${hakemDurumu(i.hakem)}</small>` : ''}</div>`;
+const HAKEM_ETIKET = '<span class="hk-b">HAKEM</span>';
+const isRozeti = (i) => (i.hakem?.durum === 'denetliyor' ? `<span class="b queue"><i>⋯</i>Hakem bakıyor</span>` : rozet(i.durum));
 function altSatir(i) {
   const [b, t] = adim(i);
   const p = [...(i.telefon?.url ? ['Telefonda açık'] : []), t ? `${b} / ${t} adım` : i.durum === 'bitti' ? 'Adım yok' : 'Plan henüz yok'];
@@ -345,13 +356,13 @@ const kimlik = (i) => `<div class="kim">${logo(i.model, i.durum === 'calisiyor')
 function kart(i) {
   const y = isYuzdesi(i);
   const sec = secili.has(i.id);
-  return `<article class="c c-${DURUM[i.durum][2]} ${bekliyorMu(i) ? 'att' : ''} ${i.sessiz ? 'sessiz' : ''} ${titresinMi(i) ? 'titre' : ''} ${['', 'bekle1', 'bekle2'][beklemeDuzeyi(i)]} ${sec ? 'sel' : ''}" data-ac="${i.id}" data-durum="${i.durum}" ${guncelMi(i) ? 'draggable="true"' : ''}>
-    <div class="r">${kimlik(i)}<h3><button class="ad" data-ac="${i.id}">${esc(i.ad)}</button><span class="alt-ad"><em title="${esc(i.arac)}">${esc(i.hesapAd)}</em>${kalem(i)}${kapaliMi(i) ? '' : `<button class="kalem" data-iptal="${i.id}" title="Görevi iptal et" aria-label="${esc(i.ad)}: görevi iptal et">⊘</button>`}${sessizSimgesi(i)}${ertelemeSimgesi(i)}${arsivSimgesi(i)}<button class="kalem sil" data-sil="${i.id}" title="Kartı sil" aria-label="${esc(i.ad)}: kartı sil"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5h10M6.5 4V2.8h3V4M4.5 4.5l.6 8.7h5.8l.6-8.7M6.8 7v4M9.2 7v4"/></svg></button>${rozet(i.durum)}</span></h3>
+  return `<article class="c c-${DURUM[i.durum][2]} ${i.hakemlik ? 'hakem-k' : ''} ${bekliyorMu(i) ? 'att' : ''} ${i.sessiz ? 'sessiz' : ''} ${titresinMi(i) ? 'titre' : ''} ${['', 'bekle1', 'bekle2'][beklemeDuzeyi(i)]} ${sec ? 'sel' : ''}" data-ac="${i.id}" data-durum="${i.durum}" ${guncelMi(i) ? 'draggable="true"' : ''}>
+    <div class="r">${kimlik(i)}<h3><button class="ad" data-ac="${i.id}">${esc(i.ad)}</button><span class="alt-ad"><em title="${esc(i.arac)}">${esc(i.hesapAd)}</em>${kalem(i)}${kapaliMi(i) ? '' : `<button class="kalem" data-iptal="${i.id}" title="Görevi iptal et" aria-label="${esc(i.ad)}: görevi iptal et">⊘</button>`}${sessizSimgesi(i)}${ertelemeSimgesi(i)}${arsivSimgesi(i)}<button class="kalem sil" data-sil="${i.id}" title="Kartı sil" aria-label="${esc(i.ad)}: kartı sil"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5h10M6.5 4V2.8h3V4M4.5 4.5l.6 8.7h5.8l.6-8.7M6.8 7v4M9.2 7v4"/></svg></button>${i.hakemlik ? HAKEM_ETIKET : ''}${isRozeti(i)}</span></h3>
       <input type="checkbox" class="k" data-sec="${i.id}" ${sec ? 'checked' : ''} aria-label="${esc(i.ad)} işini seç"></div>
     <p class="m">${esc(i.durum === 'calisiyor' && i.sonArac ? i.sonArac : i.ozet)}</p>
     ${bekliyorMu(i) ? '' /* soru rahat okunsun; ilerleme konuşma panelinde görünür */ : `<div class="r p">${cubuk(y, i.id)}<b>%${y}</b></div><div class="r alt-sat">${kaynakRozeti(i)}<div class="s">${altSatir(i)}</div><button class="akb" data-akis="${i.id}">Yapılan işler</button></div>`}
     ${bekliyorMu(i) ? `<form class="r a" data-form="${i.id}">${dugmeler(i)}<div class="yaz ${acikAlan === 'k-' + i.id ? 'dinler' : ''} ${ekVar('k-' + i.id) ? 'ekli' : ''}"><textarea class="in" name="metin" rows="1" data-key="k-${i.id}" placeholder="${bosYazi('k-' + i.id)}" aria-label="Cevap yaz"></textarea><button type="button" class="atac" title="Dosya ekle" aria-label="Dosya ekle">${simge('atac')}</button><div class="ek-l" data-ekler="k-${i.id}"></div><button type="button" class="mik" data-mik="k-${i.id}" title="Konuşarak yaz" aria-label="Konuşarak yaz" aria-pressed="${dikte?.anahtar === 'k-' + i.id}">${simge('mik')}</button><button class="pri">Gönder</button></div><button type="button" class="akb ikon" data-akis="${i.id}" title="Yapılan işler" aria-label="${esc(i.ad)}: yapılan işler">${simge('liste')}</button></form>` : ''}
-    ${sonCalisma(i)}
+    ${altEtiket(i)}
   </article>`;
 }
 
@@ -631,7 +642,7 @@ $('#apiPen').addEventListener('close', () => { $('#apiForm').anahtar.value = '';
 // ---------- çizim ----------
 function hedefIsler() {
   if (hedef === 'oto') return veri.isler.filter((i) => secili.has(i.id));
-  const l = kartlar().filter((i) => !i.arsiv && !kapaliMi(i) && !ertelendiMi(i) && gorunurMu(i));
+  const l = kartlar().filter((i) => !i.arsiv && !i.hakemlik && !kapaliMi(i) && !ertelendiMi(i) && gorunurMu(i)); // toplu mesaj hakeme gitmez
   return hedef === 'calisan' ? l.filter((i) => i.durum === 'calisiyor') : l;
 }
 
@@ -664,17 +675,24 @@ let kapaliGruplar = new Set(); // cihaza özel
 try { kapaliGruplar = new Set(JSON.parse(localStorage.getItem('kapaliGruplar')) || []); } catch {}
 const NOKTA = { wait: '#d9a520', turn: '#a688dd', stuck: '#d8655b', work: '#2a78d6', queue: '#a5a39b', done: '#3c9a3c', cancel: '#a5a39b' };
 // Grup, ilk üyesinin sırasında durur. Aramada grup dağılır, yalnız bulunan kartlar görünür.
-function kartVeGruplar(l) {
+function kartVeGruplar(hepsi) {
+  // Hakem kartı işinin hemen ardına gelir; iş bölünmüşse aynı çerçevede durur.
+  const isiVar = (i) => !bulunan && hakemIsi(i) && hepsi.includes(hakemIsi(i));
+  const l = hepsi.filter((i) => !isiVar(i)).flatMap((i) => [i, ...hepsi.filter((b) => isiVar(b) && hakemIsi(b) === i)]);
+  const grubu = (i) => (isiVar(i) ? hakemIsi(i) : i).grup;
   const yazilan = new Set();
   return l.map((i) => {
-    const g = !bulunan && grupBul(i.grup);
+    const g = !bulunan && grupBul(grubu(i));
     if (!g) return kart(i);
     if (yazilan.has(g.id)) return '';
     yazilan.add(g.id);
-    return grupHtml(g, l.filter((b) => b.grup === g.id));
+    return grupHtml(g, l.filter((b) => grubu(b) === g.id));
   }).join('');
 }
-function grupHtml(g, u) {
+function grupHtml(g, hepsi) {
+  const u = hepsi.filter((i) => !i.hakemlik);
+  const hakemler = hepsi.length - u.length;
+  const sayi = `${u.length} rençber${hakemler ? ` + ${hakemler} hakem` : ''}`;
   const [b, t] = u.map(adim).reduce((a, [x, y]) => [a[0] + x, a[1] + y], [0, 0]);
   const y = u.every((i) => i.durum === 'bitti') ? 100 : Math.min(99, yuzde([b, t]));
   const enOnemli = Object.keys(DURUM).find((d) => u.some((i) => i.durum === d));
@@ -683,12 +701,12 @@ function grupHtml(g, u) {
   const istek = g.istekler || [];
   if (kapaliGruplar.has(g.id))
     return `<div class="c c-${DURUM[enOnemli][2]} ${say.length || istek.length ? 'att' : ''} grk" data-grup-ac="${g.id}" data-komsu="${u[0].id}">
-      <div class="r"><div class="ikis">${u.slice(0, 3).map((i) => logo(i.model, i.durum === 'calisiyor')).join('')}</div><h3><button class="ad" data-grup-ac="${g.id}">${esc(g.ad)}</button><span class="alt-ad"><em>Rençberbaşı · ${u.length} rençber</em>${rozet(enOnemli)}</span></h3></div>
-      <ul class="uy">${u.map((i) => `<li><i style="background:${NOKTA[DURUM[i.durum][2]]}"></i><b>${esc(i.isim)}</b><span>${esc(i.durum === 'calisiyor' && i.sonArac ? i.sonArac : i.ozet)}</span></li>`).join('')}${istek.length ? `<li><i style="background:${NOKTA.wait}"></i><b>${istek.length} dosya</b><span>gönderim onayını bekliyor</span></li>` : ''}${son ? `<li class="son"><span>${esc(son.kimden)} → ${esc(son.kime === 'grup' ? 'herkes' : son.kime)}: ${esc(son.metin)}</span></li>` : ''}</ul>
+      <div class="r"><div class="ikis">${u.slice(0, 3).map((i) => logo(i.model, i.durum === 'calisiyor')).join('')}</div><h3><button class="ad" data-grup-ac="${g.id}">${esc(g.ad)}</button><span class="alt-ad"><em>Rençberbaşı · ${sayi}</em>${rozet(enOnemli)}</span></h3></div>
+      <ul class="uy">${hepsi.map((i) => `<li><i style="background:${NOKTA[DURUM[i.durum][2]]}"></i><b>${esc(i.isim)}</b>${i.hakemlik ? HAKEM_ETIKET : ''}<span>${esc(i.durum === 'calisiyor' && i.sonArac ? i.sonArac : i.ozet)}</span></li>`).join('')}${istek.length ? `<li><i style="background:${NOKTA.wait}"></i><b>${istek.length} dosya</b><span>gönderim onayını bekliyor</span></li>` : ''}${son ? `<li class="son"><span>${esc(son.kimden)} → ${esc(son.kime === 'grup' ? 'herkes' : son.kime)}: ${esc(son.metin)}</span></li>` : ''}</ul>
       <div class="r p">${cubuk(y, 'g-' + g.id)}<b>%${y}</b></div><div class="r alt-sat"><div class="s">${b} / ${t} adım</div><button class="akb" data-grup-ac="${g.id}">Rençberbaşını aç</button></div></div>`;
   return `<section class="takim" data-komsu="${u[0].id}">
-    <div class="tk-u"><button class="tk-kapat" data-grup-kapat="${g.id}" title="Rençberbaşını daralt" aria-label="Rençberbaşını daralt" aria-expanded="true">›</button><h3>${esc(g.ad)}</h3><span class="say" title="${b} / ${t} adım">Rençberbaşı · ${u.length} rençber</span>${say.map(([d, n]) => rozet(d, n)).join('')}${istek.length ? `<span class="b wait"><i>!</i>${istek.length} dosya onayı</span>` : ''}<span class="tk-il">${cubuk(y, 'g-' + g.id)}<b>%${y}</b></span><button data-grup-ekle="${g.id}">+ Rençber ekle</button><button data-grup-birlestir="${g.id}">Birleştir</button></div>
-    <div class="tk-i"><div class="tk-k">${u.map(kart).join('')}</div>
+    <div class="tk-u"><button class="tk-kapat" data-grup-kapat="${g.id}" title="Rençberbaşını daralt" aria-label="Rençberbaşını daralt" aria-expanded="true">›</button><h3>${esc(g.ad)}</h3><span class="say" title="${b} / ${t} adım">Rençberbaşı · ${sayi}</span>${say.map(([d, n]) => rozet(d, n)).join('')}${istek.length ? `<span class="b wait"><i>!</i>${istek.length} dosya onayı</span>` : ''}<span class="tk-il">${cubuk(y, 'g-' + g.id)}<b>%${y}</b></span><button data-grup-ekle="${g.id}">+ Rençber ekle</button><button data-grup-birlestir="${g.id}">Birleştir</button></div>
+    <div class="tk-i"><div class="tk-k">${hepsi.map(kart).join('')}</div>
       <div class="hab"><h4>Haberleşme <button class="bag" data-grup-hab="${g.id}" data-acik="${g.haberlesme ? '' : 1}">${g.haberlesme ? 'duraklat' : 'sürdür'}</button></h4>
         <div class="hab-l" data-kaydir="hab-${g.id}" data-n="${g.iletiSayisi + '-' + istek.map((x) => x.id).join()}">${[...g.iletiler.map((m) => [m.zaman, `<div class="il ${m.kimden === 'Sen' ? 'sen' : ''}" data-no="${m.zaman}"><b>${esc(m.kimden)}</b> → ${esc(m.kime === 'grup' ? 'herkes' : m.kime)}<time>${zamanYaz(m.zaman)}</time><p>${esc(m.metin)}</p></div>`]), ...istek.map((x) => [x.zaman, `<div class="il istek" data-no="${x.zaman}"><b>${esc(x.kimden)}</b> → ${esc(x.kime)}<time>${zamanYaz(x.zaman)}</time><p>Şu dosyayı <strong>${esc(x.nereye)}</strong> makinesine göndermek istiyor:</p><a href="/api/ek?id=${esc(x.ek)}" target="_blank" rel="noopener">${esc(x.ad)} · ${boyYaz(x.boy)}</a><p>${esc(x.not)}</p><div class="r"><button class="pri" data-dosya-yanit="${x.id}" data-grup="${g.id}" data-onay="1">Gönder</button><button data-dosya-yanit="${x.id}" data-grup="${g.id}">Reddet</button></div></div>`])].sort((a, b) => a[0] - b[0]).map((x) => x[1]).join('') || '<p class="hab-bos">Rençberler birbirine yazınca burada görünür.</p>'}${g.haberlesme ? '' : '<p class="hab-bos">Haberleşme duraklatıldı.</p>'}</div>
         <form class="hab-f" data-grup-form="${g.id}"><input class="in" name="metin" data-key="g-${g.id}" placeholder="Rençberbaşına yaz, hepsine gitsin…" aria-label="Bu rençberbaşındaki bütün rençberlere yaz" autocomplete="off"></form></div>
@@ -766,6 +784,51 @@ $('#bParcalar').addEventListener('change', (o) => {
   parcalariCiz();
 });
 $('#bolPen').addEventListener('close', () => (bolme = null));
+
+// ---------- hakem penceresi ----------
+let hakemIs = null; // açık pencerenin işi
+function hakemModelleri(model = '') {
+  const id = $('#hHesap').value;
+  const h = hesapBul(id);
+  $('#hModel').innerHTML = secenekler(modelListesi(id), model);
+  $('#hUyari').textContent = h?.model === hakemIs.model && id === hakemIs.hesap ? 'Bu, işi yapan rençberle aynı hesap. Farklı bir araç ya da en azından farklı bir model seçersen aynı hatayı gözden kaçırma ihtimali azalır.'
+    : h?.api && ($('#hModel').value || h.api.secili[0].id) === 'openrouter/free' ? 'Bu seçenekte OpenRouter her istekte farklı bir model kullanabilir. Konuşmanın tamamı her seferinde gönderildiği için geçmiş kaybolmaz, ama kararlar tutarsız olabilir. Hakem için belirli bir model seçmek daha iyidir.'
+    : h?.api ? 'İşin isteği, sonucu ve okuduğu dosyalar bu API’ye gider. Dosyaları değiştirmemesi talimatla sağlanır. Küçük ve ücretsiz modeller hataları kaçırabilir ya da olmayan hata bulabilir.'
+    : 'İşin isteği, sonucu ve okuduğu dosyalar bu hesaba gider.' + (h?.model === 'codex' ? ' Codex hakem salt okunur çalışır, dosya değiştiremez.' : ' Dosyaları değiştirmemesi büyük ölçüde talimatla sağlanır.');
+}
+function hakemAc(id) {
+  hakemIs = veri.isler.find((i) => i.id === id);
+  const h = hakemIs.hakem;
+  const l = veri.hesaplar.filter((x) => x.giris && !x.uzak);
+  // Önce başka araç: Claude'un işine Codex, diğerlerine Claude; yoksa başka hesap.
+  const onerilen = l.find((x) => x.model !== hakemIs.model && ['codex', 'claude'].includes(x.model)) || l.find((x) => x.model !== hakemIs.model) || l.find((x) => x.id !== hakemIs.hesap) || l[0];
+  $('#hBaslik').textContent = h ? `“${hakemIs.ad}” işinin hakemi` : `“${hakemIs.ad}” işine hakem ata`;
+  $('#hHesap').innerHTML = secenekler(Object.fromEntries(l.map((x) => [x.id, aracHesap(x.arac, x.ad)])), h?.hesap || onerilen?.id);
+  $('#hCaba').innerHTML = secenekler(CABA_AD, h?.caba);
+  $('#hTur').innerHTML = [1, 2, 3, 4, 5].map((n) => `<option ${n === (h?.enCok || 3) ? 'selected' : ''}>${n}</option>`).join('');
+  $('#hForm').not.value = h?.not || '';
+  $('#hKaldir').hidden = !h;
+  $('#hForm').querySelector('.pri').textContent = hakemIs.durum === 'bitti' ? 'Kaydet ve denetle' : h ? 'Kaydet' : 'Hakem ata';
+  hakemModelleri(h?.model);
+  pencereAc($('#hakemPen'));
+}
+$('#hHesap').addEventListener('change', () => hakemModelleri());
+$('#hModel').addEventListener('change', () => hakemModelleri($('#hModel').value));
+$('#hIptal').addEventListener('click', () => pencereKapat($('#hakemPen')));
+$('#hKaldir').addEventListener('click', () => dene(async () => {
+  await api('/api/hakem/kaldir', { id: hakemIs.id });
+  pencereKapat($('#hakemPen'));
+  bildir('Hakem kaldırıldı, kartı arşive gitti.');
+}));
+$('#hForm').addEventListener('submit', (o) => {
+  o.preventDefault();
+  const f = o.target;
+  dene(async () => {
+    await api('/api/hakem', { id: hakemIs.id, hesap: f.hesap.value, model: f.model.value, caba: f.caba.value, enCok: +f.enCok.value, not: f.not.value });
+    pencereKapat($('#hakemPen'));
+    bildir(hakemIs.durum === 'bitti' ? 'Hakem işi denetliyor.' : 'Hakem atandı. Rençber bitirince denetleyecek.');
+  });
+});
 
 // ---------- alanlar arası geçiş ----------
 // Kart ana ekran, geçmiş ve arşiv arasında yer değiştirince eski yerinden yenisine uçar; kapalı alana girerken başlığına küçülür,
@@ -908,6 +971,7 @@ function hepsiniCiz() {
 }
 
 const SIMGE = {
+  hakem: 'M8 2.500v11M4.500 13.500h7M3 4.500h10M3 4.500 1.500 9a1.800 1.800 0 0 0 3 0zM13 4.500 11.500 9a1.800 1.800 0 0 0 3 0z',
   bol: 'M8 13.5V9M8 9 3.5 5.5M8 9l4.5-3.5M3.5 8.5v-3h3M12.5 8.5v-3h-3',
   mik: 'M8 2.5a1.8 1.8 0 0 1 1.8 1.8v3.4a1.8 1.8 0 0 1-3.6 0V4.3A1.8 1.8 0 0 1 8 2.5M4.2 7.5a3.8 3.8 0 0 0 7.6 0M8 11.3v2.2',
   atac: 'M13 7.4 7.9 12.5a3 3 0 0 1-4.3-4.3l5.4-5.4a2 2 0 0 1 2.9 2.9l-5.4 5.3a1 1 0 0 1-1.4-1.4L9.9 4.8',
@@ -987,7 +1051,7 @@ async function detayCiz() {
   ciz(
     $('#dUst'),
     `<div class="r">${kimlik(i)}<h3><span class="d-ad" title="${esc(i.ad)}">${esc(i.ad)}</span><span class="alt-ad"><em>${esc(aracHesap(i.arac, i.hesapAd))}${i.sonModel ? ' · ' + esc(modelAdi(i.sonModel)) : ''}${i.maliyet ? ` · ${i.maliyet.toLocaleString('tr-TR', { maximumSignificantDigits: 2 })} $` : ''}${grupBul(i.grup) ? ' · ' + esc(grupBul(i.grup).ad) : ''}</em>${orkMu(i) ? '' : kalem(i)}</span>${i.karakter ? `<small class="d-kar">${esc(i.karakter)}</small>` : ''}</h3><span class="d-pencere"><button id="dTam" title="${tamEkran ? 'Küçült' : 'Tam ekran'}" aria-label="Tam ekran" aria-pressed="${tamEkran}">${simge(tamEkran ? 'kucult' : 'buyut')}</button><button id="dKapat" title="Kapat" aria-label="Kapat">${simge('kapat')}</button></span></div>
-     <div class="r p">${rozet(i.durum)}${kaynakRozeti(i)}<div class="s">${altSatir(i)}</div>${cubuk(y, 'd-' + i.id)}<b>%${y}</b></div>
+     <div class="r p">${isRozeti(i)}${i.hakemlik ? HAKEM_ETIKET : ''}${kaynakRozeti(i)}<div class="s">${i.hakem ? `${hakemDurumu(i.hakem)} · ` : ''}${altSatir(i)}</div>${cubuk(y, 'd-' + i.id)}<b>%${y}</b></div>
      ${i.adimlar.length ? `<details><summary>Adımlar</summary><ol>${i.adimlar.map((a) => `<li class="${a.bitti ? 'ok' : ''}">${a.bitti ? '✓' : '○'} ${esc(a.ad)}</li>`).join('')}</ol></details>` : ''}`
   );
   ciz($('#dDugme'), dugmeler(i)); // ajanın sorduğu sorunun cevapları
@@ -1002,8 +1066,9 @@ async function detayCiz() {
     arac('Yapılan işler', 'liste', `data-akis="${i.id}"`) +
       (i.telefon?.url
         ? `<a href="${esc(i.telefon.url)}" target="_blank" rel="noopener noreferrer">${simge('dis')}<span>claude.ai</span></a>` + arac('Panele al', 'telefon', `data-telefon="${i.id}"`)
-        : surer || i.uzak || i.model !== 'claude' ? '' : arac('Telefonda aç', 'telefon', `data-telefon="${i.id}" data-tac="1"`, 'title="İş claude.ai/code ve mobil uygulamada görünür, oradan devam edebilirsin"')) +
-      (!orkMu(i) && !i.grup && !i.telefon && !i.arsiv && !surer ? arac('Böl', 'bol', `data-bol="${i.id}"`, 'title="İşi birden çok rençbere böl"') : '') +
+        : surer || i.uzak || i.hakemlik || i.model !== 'claude' ? '' : arac('Telefonda aç', 'telefon', `data-telefon="${i.id}" data-tac="1"`, 'title="İş claude.ai/code ve mobil uygulamada görünür, oradan devam edebilirsin"')) +
+      (orkMu(i) || i.hakemlik || i.uzak || i.arsiv ? '' : arac(i.hakem ? 'Hakem' : 'Hakem ata', 'hakem', `data-hakem="${i.id}"`, 'title="İşi denetleyecek ayrı bir rençber"') + (i.hakem && !surer && i.hakem.durum !== 'denetliyor' ? arac('Şimdi denetle', 'tamam', `data-denetle="${i.id}"`) : '')) +
+      (!orkMu(i) && !i.hakemlik && !i.grup && !i.telefon && !i.arsiv && !surer ? arac('Böl', 'bol', `data-bol="${i.id}"`, 'title="İşi birden çok rençbere böl"') : '') +
       (surer ? arac('Durdur', 'dur', `data-durdur="${i.id}"`) : !kapaliMi(i) && !orkMu(i) ? arac('Bitti', 'tamam', `data-bitir="${i.id}"`, 'title="Bitti olarak işaretle"') : '') +
       (kapaliMi(i) || orkMu(i) ? '' : arac('İptal et', 'iptal', `data-iptal="${i.id}"`)) +
       (orkMu(i) || i.arsiv || !bekliyorMu(i) ? '' : i.ertele ? arac('Zamanı değiştir', 'saat', `data-ertele="${i.id}"`) + arac('Geri al', 'geri', `data-erteleme-bitir="${i.id}"`) : arac('Ertele', 'saat', `data-ertele="${i.id}"`)) +
@@ -1553,6 +1618,8 @@ document.addEventListener('click', (o) => {
   if (d.grupHab) return dene(() => api('/api/grup/haberlesme', { id: d.grupHab, acik: !!d.acik }));
   if (d.dosyaYanit) { h.closest('.r').querySelectorAll('button').forEach((b) => (b.disabled = true)); return dene(() => api('/api/grup/dosya-yanit', { grup: d.grup, istek: d.dosyaYanit, onay: !!d.onay })); }
   if (d.grupEkle) return bolAc('ekle', d.grupEkle);
+  if (d.hakem) return hakemAc(d.hakem);
+  if (d.denetle) return dene(async () => { await api('/api/hakem/denetle', { id: d.denetle }); bildir('Hakem işi denetliyor.'); });
   if (d.bol) return bolAc('bol', d.bol);
   if (d.grupBirlestir) {
     const u = grupUyeleri(grupBul(d.grupBirlestir));

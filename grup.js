@@ -99,7 +99,7 @@ Bu iş “${g.ad}” grubunun bir parçası; senin parçan: ${is.ad}. Gruptaki d
           continue;
         }
         const u = uyeler(g);
-        const bekleyen = u.filter((is) => is.durum === 'ajan_bekliyor');
+        const bekleyen = u.filter((is) => is.durum === 'ajan_bekliyor' && is.hakem?.durum !== 'denetliyor');
         if (!bekleyen.length || g.istekler?.length || u.some((is) => calisiyorMu(is) || ['onay_bekliyor', 'sira_sende', 'takildi'].includes(is.durum))) continue;
         for (const is of bekleyen) Object.assign(is, { durum: 'sira_sende', ozet: `${is.ozet} (Birlikte çalıştığı hiçbir rençber çalışmıyor; nasıl devam edeceğini yaz.)`, secenekler: ['Elindekiyle devam et'], zaman: Date.now() });
       }
