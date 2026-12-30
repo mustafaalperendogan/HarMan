@@ -7,13 +7,14 @@ const ev = (configDir) => configDir || path.join(os.homedir(), '.codex');
 const toml = JSON.stringify; // JSON metni ve dizisi TOML'da da geçerlidir
 
 // Codex yalnız çalıştığı klasörün AGENTS.md'sini kendi okur (git deposu değilse); üst klasörlerdekiler ve yalnız CLAUDE.md olanlar burada bulunur.
-function talimatlar(kok, klasor) {
+// kendisi: çalıştığı klasördeki de istenir (API ajanı hiçbirini kendi okumaz).
+function talimatlar(kok, klasor, kendisi) {
   const parca = path.relative(kok, klasor).split(path.sep).filter(Boolean);
   if (parca[0] === '..') return [];
   const l = [];
   for (let n = 0; n <= parca.length; n++) {
     const d = path.join(kok, ...parca.slice(0, n));
-    if (fs.existsSync(path.join(d, 'AGENTS.md'))) { if (n < parca.length) l.push(path.join(d, 'AGENTS.md')); }
+    if (fs.existsSync(path.join(d, 'AGENTS.md'))) { if (kendisi || n < parca.length) l.push(path.join(d, 'AGENTS.md')); }
     else if (fs.existsSync(path.join(d, 'CLAUDE.md'))) l.push(path.join(d, 'CLAUDE.md'));
   }
   return l;

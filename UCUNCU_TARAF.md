@@ -8,4 +8,4 @@ HarMan'ın kendi kodu MIT lisanslıdır. `public/` klasöründeki şu dosyalar k
 | SweetAlert2 11.26.31 | `sweetalert2.min.js`, `sweetalert2.min.css` | MIT (`sweetalert2-LICENSE.txt`) |
 | Baloo 2 | `baloo2*.woff2` | SIL OFL 1.1 (`baloo2-LICENSE.txt`) |
 
-Claude, OpenAI Codex, Z.ai ve OpenRouter ad ve simgeleri sahiplerinin markalarıdır; yalnız ilgili hizmeti göstermek için kullanılır. HarMan bu şirketlerin ürünü değildir, onlarla bağlantısı yoktur.
+Claude, OpenAI Codex ve OpenRouter ad ve simgeleri sahiplerinin markalarıdır; yalnız ilgili hizmeti göstermek için kullanılır. HarMan bu şirketlerin ürünü değildir, onlarla bağlantısı yoktur.
