@@ -304,6 +304,14 @@ const logo = (m, calisiyor) => {
 };
 const cubuk = (y, anahtar) => `<div class="t" data-cubuk="${anahtar}" role="progressbar" aria-valuenow="${y}" aria-valuemin="0" aria-valuemax="100"><div style="width:${y}%"></div></div>`;
 
+// Son turun bittiği an; çalışan kartta gerekmez.
+function sonCalisma(i) {
+  if (!i.sonCalisma || i.durum === 'calisiyor') return '';
+  const d = new Date(i.sonCalisma);
+  const gun = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(d).setHours(0, 0, 0, 0)) / 864e5);
+  const tarih = gun === 0 ? '' : gun === 1 ? 'dün ' : d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', ...(d.getFullYear() !== new Date().getFullYear() && { year: 'numeric' }) }) + ' ';
+  return `<small class="son-c">Son çalışma: ${tarih}${saat(d)}</small>`;
+}
 function altSatir(i) {
   const [b, t] = adim(i);
   const p = [...(i.telefon?.url ? ['Telefonda açık'] : []), t ? `${b} / ${t} adım` : i.durum === 'bitti' ? 'Adım yok' : 'Plan henüz yok'];
@@ -344,6 +352,7 @@ function kart(i) {
     <p class="m">${esc(i.durum === 'calisiyor' && i.sonArac ? i.sonArac : i.ozet)}</p>
     ${bekliyorMu(i) ? '' /* soru rahat okunsun; ilerleme konuşma panelinde görünür */ : `<div class="r p">${cubuk(y, i.id)}<b>%${y}</b></div><div class="r alt-sat">${kaynakRozeti(i)}<div class="s">${altSatir(i)}</div><button class="akb" data-akis="${i.id}">Yapılan işler</button></div>`}
     ${bekliyorMu(i) ? `<form class="r a" data-form="${i.id}">${dugmeler(i)}<div class="yaz ${acikAlan === 'k-' + i.id ? 'dinler' : ''} ${ekVar('k-' + i.id) ? 'ekli' : ''}"><textarea class="in" name="metin" rows="1" data-key="k-${i.id}" placeholder="${bosYazi('k-' + i.id)}" aria-label="Cevap yaz"></textarea><button type="button" class="atac" title="Dosya ekle" aria-label="Dosya ekle">${simge('atac')}</button><div class="ek-l" data-ekler="k-${i.id}"></div><button type="button" class="mik" data-mik="k-${i.id}" title="Konuşarak yaz" aria-label="Konuşarak yaz" aria-pressed="${dikte?.anahtar === 'k-' + i.id}">${simge('mik')}</button><button class="pri">Gönder</button></div><button type="button" class="akb ikon" data-akis="${i.id}" title="Yapılan işler" aria-label="${esc(i.ad)}: yapılan işler">${simge('liste')}</button></form>` : ''}
+    ${sonCalisma(i)}
   </article>`;
 }
 
@@ -439,7 +448,7 @@ const donusYaz = (t) => {
   const saat = d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
   return (gun === 0 ? 'bugün' : gun === 1 ? 'yarın' : gun < 7 ? d.toLocaleDateString('tr-TR', { weekday: 'long' }) : d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', weekday: 'short' })) + ' ' + saat;
 };
-const ertelenenSatir = (i) => `<article class="er c-${DURUM[i.durum][2]}" data-ac="${i.id}" title="${esc(i.isim)}: ${esc(i.ozet)}"><i class="b ${DURUM[i.durum][2]}" title="${DURUM[i.durum][1]}">${DURUM[i.durum][0]}</i><button class="ad" data-ac="${i.id}">${esc(i.ad)}</button><time>${donusYaz(i.ertele)}</time><button class="kalem" data-erteleme-bitir="${i.id}" title="Şimdi geri al" aria-label="${esc(i.ad)}: ertelemeyi bitir">${simge('geri')}</button></article>`;
+const ertelenenSatir = (i) => `<article class="er c-${DURUM[i.durum][2]}" data-ac="${i.id}" title="${esc(i.isim)}: ${esc(i.ozet)}"><i class="b ${DURUM[i.durum][2]}" title="${DURUM[i.durum][1]}">${DURUM[i.durum][0]}</i><button class="ad" data-ac="${i.id}">${esc(i.ad)}</button><time>${donusYaz(i.ertele)}</time><button class="gun" data-erteleme-uzat="${i.id}" title="Dönüşü bir iş günü ileri al" aria-label="${esc(i.ad)}: bir iş günü daha ertele">+1 gün</button><button class="kalem" data-ertele="${i.id}" title="Zamanı değiştir" aria-label="${esc(i.ad)}: dönüş zamanını değiştir">${simge('saat')}</button><button class="kalem" data-erteleme-bitir="${i.id}" title="Şimdi geri al" aria-label="${esc(i.ad)}: ertelemeyi bitir">${simge('geri')}</button></article>`;
 // Dönüş zamanını sorar; vazgeçilirse null döner.
 async function ertelemeSor(l) {
   const simdi = new Date();
@@ -448,10 +457,11 @@ async function ertelemeSor(l) {
   const hafta = IsGunu.gelecekHafta(simdi, p);
   const secenek = [['Ertesi iş günü', ertesi], ['1 saat sonra', new Date(simdi.getTime() + 36e5)], ...(+hafta !== +ertesi ? [['Gelecek hafta', hafta]] : [])];
   if (!window.Swal) return (await sor('Ertelensin mi?', { metin: 'Dönüş: ' + donusYaz(ertesi) })) ? ertesi.getTime() : null;
+  const eski = l.length === 1 && l[0].ertele; // zaten ertelenmiş: şimdiki zamanı seçili gelir
   const yerel = (d) => new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
   const y = await Swal.fire({
-    ...pencereAyari({}), titleText: l.length > 1 ? `${l.length} iş ne zamana kadar beklesin?` : 'Ne zamana kadar beklesin?', confirmButtonText: 'Ertele',
-    html: `<div class="er-s">${secenek.map(([ad, d], n) => `<label><input type="radio" name="er" value="${d.getTime()}" ${n ? '' : 'checked'}><span>${ad}</span><small>${donusYaz(d)}</small></label>`).join('')}<label><input type="radio" name="er" value="sec"><span>Tarih ve saat seç</span><input type="datetime-local" class="in" min="${yerel(simdi)}" value="${yerel(ertesi)}" aria-label="Dönüş tarihi ve saati"></label></div>`,
+    ...pencereAyari({}), titleText: eski ? `Yeni dönüş zamanı ne olsun? (şu an ${donusYaz(eski)})` : l.length > 1 ? `${l.length} iş ne zamana kadar beklesin?` : 'Ne zamana kadar beklesin?', confirmButtonText: eski ? 'Değiştir' : 'Ertele',
+    html: `<div class="er-s">${secenek.map(([ad, d], n) => `<label><input type="radio" name="er" value="${d.getTime()}" ${n ? '' : 'checked'}><span>${ad}</span><small>${donusYaz(d)}</small></label>`).join('')}<label><input type="radio" name="er" value="sec"><span>Tarih ve saat seç</span><input type="datetime-local" class="in" min="${yerel(simdi)}" value="${yerel(eski ? new Date(eski) : ertesi)}" aria-label="Dönüş tarihi ve saati"></label></div>`,
     didOpen: (k) => { const t = k.querySelector('[type=datetime-local]'); t.addEventListener('input', () => (k.querySelector('[value=sec]').checked = true)); k.querySelector('[name=er]').focus(); },
     preConfirm: () => {
       const k = Swal.getPopup();
@@ -471,6 +481,27 @@ const GUN_AD = [[1, 'Pzt'], [2, 'Sal'], [3, 'Çar'], [4, 'Per'], [5, 'Cum'], [6,
 function tatilleriCiz() {
   $('#pTatil').innerHTML = ekTatil.sort().map((t) => `<li>${new Date(t + 'T12:00').toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', weekday: 'short' })}<button type="button" class="kalem" data-tatil-sil="${t}" aria-label="Tatili kaldır">✕</button></li>`).join('') || '<li class="yok">Eklenmiş gün yok.</li>';
 }
+let ayarSekmesi = 'sErteleme';
+function sekmeSec(id) {
+  ayarSekmesi = id;
+  document.querySelectorAll('.sekmeler [role=tab]').forEach((s) => {
+    const secili = s.id === id;
+    s.setAttribute('aria-selected', secili);
+    s.tabIndex = secili ? 0 : -1;
+    $('#' + s.getAttribute('aria-controls')).hidden = !secili;
+  });
+  // API bağlantıları kendi penceresinde kaydedilir; o sekmede kaydedilecek bir şey yoktur.
+  $('#pForm .pri').hidden = id !== 'sErteleme';
+  $('#pIptal').textContent = id === 'sErteleme' ? 'Vazgeç' : 'Kapat';
+}
+$('.sekmeler').addEventListener('click', (o) => { if (o.target.role === 'tab') sekmeSec(o.target.id); });
+$('.sekmeler').addEventListener('keydown', (o) => {
+  if (!['ArrowLeft', 'ArrowRight'].includes(o.key)) return;
+  const l = [...document.querySelectorAll('.sekmeler [role=tab]')];
+  const y = l[(l.indexOf(o.target) + (o.key === 'ArrowRight' ? 1 : l.length - 1)) % l.length];
+  sekmeSec(y.id);
+  y.focus();
+});
 function ayarAc() {
   const p = veri.parametre;
   const f = $('#pForm');
@@ -480,6 +511,7 @@ function ayarAc() {
   ekTatil = [...p.tatiller];
   tatilleriCiz();
   apiListeCiz();
+  sekmeSec(ayarSekmesi);
   $('#pSurum').textContent = 'HarMan ' + veri.surum;
   pencereAc($('#ayarPen'));
 }
@@ -808,7 +840,7 @@ function hepsiniCiz() {
   const web = veri.webOturumlari.filter((o) => !webBulunan || webBulunan.has(o.id));
 
   navigator.setAppBadge?.(seslenen).catch(() => {}); // uygulama simgesindeki sayı
-  document.title = (seslenen ? `(${seslenen}) ` : '') + 'HarMan';
+  document.title = `${seslenen ? `(${seslenen}) ` : ''}HarMan ${veri.surum}`;
   ciz($('#sayilar'), sira.map((d) => [d, guncel.filter((i) => i.durum === d).length]).filter((x) => x[1]).map(([d, n]) => `<span class="b ${DURUM[d][2]}" title="${n} ${DURUM[d][1]}"><i>${DURUM[d][0]}</i>${n}<span> ${DURUM[d][1]}</span></span>`).join(''));
 
   ciz(
@@ -883,6 +915,7 @@ const SIMGE = {
   liste: 'M3 4h.01M3 8h.01M3 12h.01M6 4h7.5M6 8h7.5M6 12h7.5', telefon: 'M5 2h6v12H5zM7.5 12h1', dis: 'M9.5 3H13v3.5M13 3 7.5 8.5M11 9.5V13H3V5h3.5',
   dur: 'M4.5 4.5h7v7h-7z', tamam: 'M3.5 8.5 6.5 11.5 12.5 4.5', iptal: 'M8 2.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11M4.2 11.8l7.6-7.6',
   saat: 'M8 2.8a5.2 5.2 0 1 1 0 10.4A5.2 5.2 0 0 1 8 2.8M8 5v3.2l2.2 1.3', geri: 'M6 4 3 7l3 3M3 7h6.2a3.3 3.3 0 0 1 0 6.6H6.5',
+  cikis: 'M9.500 3H3.500v10h6M7 8h6.500M11 5.500 13.500 8 11 10.500', indir: 'M8 2.500v7.500M5 7.200 8 10.200l3-3M3 13.300h10',
   ayar: 'M2.5 4.5h6M11.5 4.5h2M2.5 11.5h2M7.5 11.5h6M10 3v3M6 10v3',
   zil: 'M4 11.2V7.2a4 4 0 0 1 8 0v4l1 1H3zM6.8 14h2.4', sessiz: 'M4 11.2V7.2a4 4 0 0 1 8 0v4l1 1H3zM6.8 14h2.4M2.2 2.2l11.6 11.6',
   arsiv: 'M2.5 3h11v3h-11zM3.5 6v7h9V6M6.5 8.5h3', cikar: 'M2.5 3h11v3h-11zM3.5 6v7h9V6M8 11.5v-4M6.3 9 8 7.3 9.7 9', yeni: 'M8 3v10M3 8h10',
@@ -903,16 +936,31 @@ function tamEkranYap(ac) {
 }
 $('#detay').classList.toggle('tam', tamEkran);
 
+// Üst satırdaki tek menü: kullanım sınırları ve cihaza ait düğmeler
+const menuYazisi = (simgeAdi, ad, ek = '') => `${simge(simgeAdi)}<span>${ad}</span>${ek && `<small>${ek}</small>`}`;
+$('#menu').innerHTML = simge('satirlar');
+$('#ayarlar').innerHTML = menuYazisi('ayar', 'Ayarlar');
+$('#ayarlar').addEventListener('click', () => ayarAc());
+$('#cikis').innerHTML = menuYazisi('cikis', 'Çıkış');
+$('#yukle').innerHTML = menuYazisi('indir', 'Uygulamayı yükle');
+$('#menuPen').addEventListener('click', (o) => { if (o.target.closest('button')) $('#menuPen').hidePopover(); });
+$('#menuPen').addEventListener('toggle', (o) => {
+  if (o.newState !== 'open') return;
+  $('#mSurum').textContent = 'HarMan ' + veri.surum;
+  kotaCiz();
+  const d = $('#menu').getBoundingClientRect(), p = $('#menuPen');
+  p.style.top = d.bottom + 6 + 'px';
+  p.style.left = Math.max(10, d.right - p.offsetWidth) + 'px';
+  api('/api/kota', {}).catch(() => {}); // tazesi canlı bağlantıdan gelir
+});
+
 // Açık/koyu görünüm (tema.js)
 function temaCiz() {
   const koyu = document.documentElement.dataset.tema === 'koyu';
   const d = $('#tema');
-  d.innerHTML = simge(koyu ? 'gunes' : 'ay');
-  d.title = koyu ? 'Açık görünüme geç' : 'Koyu görünüme geç';
-  d.setAttribute('aria-label', d.title);
+  d.innerHTML = menuYazisi(koyu ? 'gunes' : 'ay', koyu ? 'Açık görünüme geç' : 'Koyu görünüme geç');
 }
 $('#tema').addEventListener('click', () => temaDegistir());
-$('#ayarlar').innerHTML = simge('ayar');
 addEventListener('tema', temaCiz);
 temaCiz();
 
@@ -922,9 +970,7 @@ try { liste = localStorage.getItem('gorunum') === 'liste'; } catch {}
 function gorunumCiz() {
   document.body.classList.toggle('liste', liste);
   const d = $('#gorunum');
-  d.innerHTML = simge(liste ? 'kartlar' : 'satirlar');
-  d.title = liste ? 'Kart görünümüne geç' : 'Liste görünümüne geç';
-  d.setAttribute('aria-label', d.title);
+  d.innerHTML = menuYazisi(liste ? 'kartlar' : 'liste', liste ? 'Kart görünümüne geç' : 'Liste görünümüne geç');
 }
 $('#gorunum').addEventListener('click', () => {
   const alanlar = [$('#isler'), $('#alt')].map((a) => [a, kartYerleri(a)]);
@@ -963,7 +1009,7 @@ async function detayCiz() {
       (!orkMu(i) && !i.grup && !i.telefon && !i.arsiv && !surer ? arac('Böl', 'bol', `data-bol="${i.id}"`, 'title="İşi birden çok rençbere böl"') : '') +
       (surer ? arac('Durdur', 'dur', `data-durdur="${i.id}"`) : !kapaliMi(i) && !orkMu(i) ? arac('Bitti', 'tamam', `data-bitir="${i.id}"`, 'title="Bitti olarak işaretle"') : '') +
       (kapaliMi(i) || orkMu(i) ? '' : arac('İptal et', 'iptal', `data-iptal="${i.id}"`)) +
-      (orkMu(i) || i.arsiv || !bekliyorMu(i) ? '' : i.ertele ? arac('Geri al', 'geri', `data-erteleme-bitir="${i.id}"`) : arac('Ertele', 'saat', `data-ertele="${i.id}"`)) +
+      (orkMu(i) || i.arsiv || !bekliyorMu(i) ? '' : i.ertele ? arac('Zamanı değiştir', 'saat', `data-ertele="${i.id}"`) + arac('Geri al', 'geri', `data-erteleme-bitir="${i.id}"`) : arac('Ertele', 'saat', `data-ertele="${i.id}"`)) +
       (orkMu(i) || i.arsiv || (kapaliMi(i) && !i.sessiz) ? '' : arac(sessizAdi(i), i.sessiz ? 'zil' : 'sessiz', `data-sessiz="${i.id}"`)) +
       (orkMu(i) || (!i.arsiv && suruyorMu(i)) ? '' : arac(i.arsiv ? 'Arşivden çıkar' : 'Arşivle', i.arsiv ? 'cikar' : 'arsiv', `data-arsiv="${i.id}"`)) +
       arac(orkMu(i) ? 'Yeni konuşma' : 'Sil', orkMu(i) ? 'yeni' : 'sil', `data-sil="${i.id}"`, orkMu(i) ? '' : 'class="d-sil"')
@@ -1425,13 +1471,12 @@ function kotaHalka(h) {
 }
 function kotaCiz() {
   const l = veri.hesaplar.filter((h) => !h.api && (h.kota || (h.uzak ? h.eslendi : h.giris)));
-  const dolu = l.filter((h) => h.kota);
-  $('#kota').hidden = !dolu.length;
-  const ad = (h) => h.ad.replace(/ \(.*/, '');
-  const satir = (h, tur, yazi) => { const s = h.kota.sinirlar.find((x) => x.tur === tur); return s ? `<i>${yazi}</i><b>%${kotaYuzde(s)}</b>` : ''; };
-  ciz($('#kota'), dolu.map((h) => `<span>${kotaHalka(h)}${dolu.length > 1 ? `<i class="k-ad">${esc(ad(h))}</i>` : ''}<em>${satir(h, 'bes', '5 saat')}${satir(h, 'hafta', 'Hafta')}</em></span>`).join(''));
-  $('#kota').title = 'Abonelik kullanım sınırları: iç halka 5 saatlik, dış halka haftalık';
-  if (!$('#kotaPen').matches(':popover-open')) return;
+  // Dolmak üzere olan sınır menü düğmesinde noktayla görünür.
+  const enCok = Math.max(0, ...l.flatMap((h) => (h.kota?.sinirlar || []).map(kotaYuzde)));
+  $('#menu').classList.remove('k-uyari', 'k-dolu');
+  if (kotaSinif(enCok)) $('#menu').classList.add(kotaSinif(enCok));
+  $('#menu').title = kotaSinif(enCok) ? `Menü · kullanım sınırı %${enCok}` : 'Menü';
+  if (!$('#menuPen').matches(':popover-open')) return;
   const sinirAdi = (t) => (t === 'bes' ? '5 saatlik' : t === 'hafta' ? 'Haftalık' : `Haftalık · ${t.slice(6)}`);
   ciz($('#kotaPen'), l.map((h) => {
     if (!h.kota) return `<section><h3>${esc(h.ad)}</h3><p>${h.uzak && !h.giris ? 'Bağlı değil.' : h.uzak && !h.kotaVerir ? 'Yüzdeleri görmek için oradaki bağlantı programı güncellenmeli.' : h.model === 'codex' ? 'İlk Codex işinden sonra görünür.' : 'Bilgi henüz alınamadı.'}</p></section>`;
@@ -1439,14 +1484,6 @@ function kotaCiz() {
     return `<section><h3>${esc(h.ad)}<small>${dk < 1 ? 'şimdi alındı' : dk < 60 ? dk + ' dk önce alındı' : kotaZaman(h.kota.zaman) + ' bilgisi'}</small></h3><div class="k-g">${kotaHalka(h)}<div>${h.kota.sinirlar.map((s) => { const y = kotaYuzde(s); return `<div class="ks ${kotaTur(s.tur)} ${kotaSinif(y)}"><div>${esc(sinirAdi(s.tur))}<small>${s.sifir ? (s.sifir < Date.now() ? 'Yenilendi' : '<span class="k-uzun">Sıfırlanma: </span>' + kotaZaman(s.sifir)) : ''}</small><b>%${y}</b></div><div class="t" role="progressbar" aria-label="${esc(sinirAdi(s.tur))}" aria-valuenow="${y}" aria-valuemin="0" aria-valuemax="100"><div style="width:${y}%"></div></div></div>`; }).join('')}</div></div></section>`;
   }).join(''));
 }
-$('#kotaPen').addEventListener('toggle', (o) => {
-  if (o.newState !== 'open') return;
-  kotaCiz();
-  const d = $('#kota').getBoundingClientRect(), p = $('#kotaPen');
-  p.style.top = d.bottom + 6 + 'px';
-  p.style.left = Math.max(10, Math.min(d.right - p.offsetWidth, innerWidth - p.offsetWidth - 10)) + 'px';
-  api('/api/kota', {}).catch(() => {}); // tazesi canlı bağlantıdan gelir
-});
 
 // ---------- ipucu ----------
 // Sığmayan cevap düğmesinin ve kart başlığının tamamı, üstüne gelir gelmez yukarısında görünür.
@@ -1539,11 +1576,15 @@ document.addEventListener('click', (o) => {
       if (!zaman) return;
       await api('/api/ertele', { id: i.id, zaman });
       if (acikIs === i.id) isAc(null);
-      bildir(`“${i.ad}” ertelendi, dönüş: ${donusYaz(zaman)}.`);
+      bildir(`“${i.ad}” ${i.ertele ? 'yeniden zamanlandı' : 'ertelendi'}, dönüş: ${donusYaz(zaman)}.`);
     });
   }
+  if (d.ertelemeUzat) {
+    const i = veri.isler.find((x) => x.id === d.ertelemeUzat);
+    const zaman = IsGunu.ertesiIsGunu(new Date(i.ertele), veri.parametre).getTime();
+    return dene(async () => { await api('/api/ertele', { id: i.id, zaman }); bildir(`“${i.ad}” yeniden zamanlandı, dönüş: ${donusYaz(zaman)}.`); });
+  }
   if (d.ertelemeBitir) return dene(() => api('/api/ertele', { id: d.ertelemeBitir }));
-  if (h.id === 'ayarlar') return ayarAc();
   if (h.id === 'pIptal') return pencereKapat($('#ayarPen'));
   if (d.tatilSil) { ekTatil = ekTatil.filter((t) => t !== d.tatilSil); return tatilleriCiz(); }
   if (h.id === 'pEkle') { const t = $('#pYeni').value; if (t && !ekTatil.includes(t)) ekTatil.push(t); $('#pYeni').value = ''; return tatilleriCiz(); }
@@ -1774,7 +1815,7 @@ function alaniOynat(y, ac) {
 }
 document.addEventListener('focusin', (o) => { if (!ciziliyor && o.target.matches('.yaz textarea') && !o.target.closest('.dinler')) alaniOynat(o.target.parentElement, true); });
 document.addEventListener('focusout', (o) => { if (o.target.matches('.yaz textarea') && o.target.isConnected && !o.target.closest('.dinler')) alaniOynat(o.target.parentElement, false); });
-document.addEventListener('keydown', (o) => { if (o.key === 'Escape' && acikIs && !$('dialog[open], .swal2-container, #kotaPen:popover-open')) tamEkran && innerWidth > 700 ? tamEkranYap(false) : isAc(null); });
+document.addEventListener('keydown', (o) => { if (o.key === 'Escape' && acikIs && !$('dialog[open], .swal2-container, #menuPen:popover-open')) tamEkran && innerWidth > 700 ? tamEkranYap(false) : isAc(null); });
 
 const MODEL_AD = { '': 'Varsayılan', opus: 'Opus', sonnet: 'Sonnet', haiku: 'Haiku', fable: 'Fable (ek kredi isteyebilir)' };
 const CABA_AD = { '': 'Varsayılan', low: 'Düşük', medium: 'Orta', high: 'Yüksek', xhigh: 'Çok yüksek', max: 'En yüksek' };
@@ -1855,10 +1896,7 @@ $('#yukle').addEventListener('click', async () => {
 });
 function zilCiz(acik) {
   const z = $('#zil');
-  z.innerHTML = `<svg viewBox="0 0 18 18" aria-hidden="true"><path d="M4.5 12.5V8a4.5 4.5 0 0 1 9 0v4.5l1 1h-11zM7.5 15.5h3"/>${acik ? '' : '<path d="M2.5 2.5l13 13"/>'}</svg>`;
-  z.title = acik ? 'Bildirimler açık (kapat)' : 'Bildirimleri aç';
-  z.setAttribute('aria-label', 'Bildirimler');
-  z.setAttribute('aria-pressed', acik);
+  z.innerHTML = menuYazisi(acik ? 'zil' : 'sessiz', acik ? 'Bildirimleri kapat' : 'Bildirimleri aç', acik ? 'bu cihazda açık' : 'bu cihazda kapalı');
   z.hidden = false;
 }
 async function uygulamaKur() {

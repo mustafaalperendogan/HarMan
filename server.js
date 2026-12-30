@@ -112,6 +112,7 @@ for (const is of isler) if (is.telefon && !is.telefon.url) delete is.telefon; //
 // Eskiden adımları açıkken "bitti" işaretlenebiliyordu: böyle bir iş aslında cevap bekliyordur.
 for (const is of isler)
   if (is.durum === 'bitti' && is.adimlar.some((a) => !a.bitti)) Object.assign(is, { durum: 'onay_bekliyor', secenekler: ['Onayla, devam et'] });
+for (const is of isler) if (is.oturumVar) is.sonCalisma ??= is.zaman; // alan yokken biten işlerde en yakın bilgi
 for (const is of isler) is.kaynak ??= 'form'; // bu alandan önceki işler formdan açılmıştı
 for (const is of isler) if (!orkMu(is)) { if (!KARAKTER.has(sadeIsim(is.isim))) is.isim = isimSec(); } else if (is.ad === 'Orkestratör') is.ad = 'Kâhya'; // ekrandaki adı; kodda orkestrator
 for (const is of isler) if (!is.uzakTur) { delete is.iptalEdildi; delete is.durduruldu; }
@@ -414,7 +415,7 @@ function turAc(is, d) {
     delete is.uzakTur;
     surecler.delete(is.id);
     is.sonArac = '';
-    is.zaman = Date.now();
+    is.zaman = is.sonCalisma = Date.now();
     const k = sonuc?.usage;
     if (apiMi(is.hesap) && sonuc?.total_cost_usd > 0) is.maliyet = (is.maliyet || 0) + sonuc.total_cost_usd; // ABD doları
     gunluk('tur', {
@@ -533,7 +534,7 @@ function telefonOku(is) {
     satirIsle(is, o, tur);
     if (o.type === 'assistant' && !o.isSidechain && o.message.stop_reason === 'end_turn') {
       turSonu(is, tur);
-      Object.assign(is, { sonArac: '', zaman: Date.now() });
+      Object.assign(is, { sonArac: '', zaman: Date.now(), sonCalisma: Date.now() });
       siradakileriBaslat();
     }
   }
