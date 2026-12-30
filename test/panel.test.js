@@ -182,8 +182,15 @@ test('ertelenen iş sayılmaz, süresi dolunca bildirimle döner', async () => {
   assert.equal(uyandirma, 1);
   assert.match(b.liste.at(-1).baslik, /yeniden seni bekliyor/);
 
+  // Ertelenmiş iş geri alınmadan yeniden zamanlanır; erteleme son çalışma zamanını değiştirmez.
+  const calisma = (await gorunum()).isler.find((i) => i.id === id).sonCalisma;
+  assert.ok(calisma > 0 && calisma < Date.now() - 1000);
+  for (const saat of [1, 5]) assert.equal((await istek('POST', '/api/ertele', { id, zaman: Date.now() + saat * 3600e3 })).status, 200);
+  const is = (await gorunum()).isler.find((i) => i.id === id);
+  assert.ok(is.ertele > Date.now() + 4 * 3600e3);
+  assert.equal(is.sonCalisma, calisma);
+
   // Cevap yazılınca erteleme biter; çalışan ve biten iş ertelenemez.
-  await istek('POST', '/api/ertele', { id, zaman: Date.now() + 3600e3 });
   await istek('POST', '/api/mesaj', { idler: [id], metin: 'Bitir' });
   await durumBekle(id, 'bitti');
   assert.equal((await istek('POST', '/api/ertele', { id, zaman: Date.now() + 3600e3 })).status, 400);

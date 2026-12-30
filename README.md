@@ -16,7 +16,7 @@ Birden çok yapay zekâ ajanını tek ekrandan başlat, izle ve yönet.
 - Bir iş birden çok rençbere bölünebilir; aynı işteki rençberler birbirine yazar.
 - Uzaktaki bir makine panele bağlanabilir. Makineler arasında dosya yalnız sen onaylayınca geçer.
 - Bir kart sessize alınabilir: bildirim göndermez, titremez; cevap yazınca kendiliğinden açılır.
-- Bekleyen iş ertesi iş gününe ya da seçtiğin zamana ertelenir; süresi dolunca bildirimle geri döner.
+- Bekleyen iş ertesi iş gününe ya da seçtiğin zamana ertelenir, sonradan yeniden zamanlanabilir; süresi dolunca bildirimle geri döner.
 - Dosya ekleme, dikte, arama, arşiv, toplu komut, kullanım sınırları, açık ve koyu mod, telefona uygulama gibi yükleme.
 
 | İş bölme ve haberleşme | Dosya onayı |
@@ -68,7 +68,7 @@ Codex de izin sormadan çalışır (`--yolo`). Claude'a tanıttığın MCP bağl
 
 ### API ile çalışan rençberler
 
-**Ayarlar › API bağlantıları** ekranından OpenRouter ya da OpenAI uyumlu (Chat Completions) başka bir API eklenir. HarMan bu API ile doğrudan konuşur; işi Claude Code ya da Codex yürütmez. Rençber komut çalıştırır, dosya okur ve yazar, kartı ve arkadaşlarını Claude'daki gibi kullanır. Modelin araç çağırabilmesi gerekir; **Bağlantıyı dene** bunu da denetler.
+**Menü › Ayarlar › API bağlantıları** sekmesinden OpenRouter ya da OpenAI uyumlu (Chat Completions) başka bir API eklenir. HarMan bu API ile doğrudan konuşur; işi Claude Code ya da Codex yürütmez. Rençber komut çalıştırır, dosya okur ve yazar, kartı ve arkadaşlarını Claude'daki gibi kullanır. Modelin araç çağırabilmesi gerekir; **Bağlantıyı dene** bunu da denetler.
 
 - Kullandıkça ücretlidir. API maliyeti bildiriyorsa (OpenRouter bildirir) işin toplamı konuşma başlığında görünür.
 - Anahtar `~/.harman/api-baglantilar.json` dosyasında (`600`) durur; ekrana, günlüğe ve süreç listesine yazılmaz. Rençberler izinsiz çalıştığı için o dosyayı okuyabilir: harcama sınırı olan ayrı bir anahtar kullan.
