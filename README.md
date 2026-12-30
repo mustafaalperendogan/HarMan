@@ -2,7 +2,7 @@
 
 Birden çok yapay zekâ ajanını tek ekrandan başlat, izle ve yönet.
 
-*A self-hosted control panel for running and supervising many Claude Code agents from one screen. The interface and documentation are in Turkish.*
+*A self-hosted control panel for running and supervising many Claude Code and Codex agents from one screen. The interface and documentation are in Turkish.*
 
 ![Ana ekran](docs/ekranlar/ana-ekran.png)
 
@@ -50,10 +50,21 @@ Sonra <http://localhost:4780> adresini aç.
 | `claude` | `claude` komutunun yolu |
 | `port` | Panelin portu; yalnız bu makineden (`127.0.0.1`) erişilir |
 | `ayniAnda` | Aynı anda çalışacak en fazla ajan |
-| `hesaplar` | Claude hesapları. `configDir` verilirse o hesap `CLAUDE_CONFIG_DIR` ile ayrılır |
+| `codex` | `codex` komutunun yolu |
+| `hesaplar` | Claude ve Codex hesapları. `configDir` verilirse o hesap `CLAUDE_CONFIG_DIR` (Codex'te `CODEX_HOME`) ile ayrılır |
 | `ikiDuzey` | Alt klasörleri de listede görünecek klasörler |
 | `disAdres` | Paneli HTTPS ile sunduğun adres, ör. Tailscale adın |
 | `dogrulama` | Kendi giriş doğrulaman: [docs/GIRIS.md](docs/GIRIS.md) |
+
+### Codex
+
+[Codex](https://developers.openai.com/codex) kurulu ve giriş yapılmışsa (`codex login`) `hesaplar` içine ekle:
+
+```json
+"codex": { "ad": "Codex", "arac": "codex" }
+```
+
+Codex de izin sormadan çalışır (`--yolo`). Claude'a tanıttığın MCP bağlantılarını görmez; onları `codex mcp add` ile ayrıca eklersin. Kâhya her zaman Claude hesabında çalışır; “Codex yapsın” dersen işi Codex'e verir. Codex işi telefonda claude.ai üzerinden açılamaz.
 
 ### Telefondan ve başka bilgisayardan
 
@@ -76,7 +87,8 @@ Proje erken aşamadadır.
 | Linux (WSL 2) | Kullanılıyor |
 | macOS | Denenmedi |
 | Windows (doğrudan) | Panel denenmedi; uzak makine programı çalıştı |
-| Codex, Z.ai, OpenRouter | Ekranda görünür, **henüz çalışmaz** |
+| Codex | Panelin çalıştığı makinede çalışır; uzak makinede henüz desteklenmiyor |
+| Z.ai, OpenRouter | Ekranda görünür, **henüz çalışmaz** |
 | Birden çok uzak makine | Desteklenmiyor |
 | Kullanıcıların işlerini ayırma | Desteklenmiyor; giren herkes bütün işleri görür |
 

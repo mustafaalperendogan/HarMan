@@ -168,7 +168,7 @@ header button,header #ara{height:34px;padding-top:0;padding-bottom:0}header butt
 #sayilar .b span{white-space:pre}
 @media(min-width:601px) and (max-width:1500px){#sayilar:has(>:nth-child(3)) .b span{display:none}} /* üç ve daha çok rozette yalnız simge ve sayı */
 @media(max-width:1500px){header:has(#secim:not(:empty)) #kota{display:none}} /* seçim düğmeleri tek satıra sığsın */
-@media(max-width:600px){header #kota{gap:10px;padding:3px 9px 3px 6px;max-width:100%}#kota span{gap:5px}#kota em{display:block}#kota em i,.ks .k-uzun{display:none}#kota em b{display:block}.k-g{gap:13px}.k-g .halka{width:68px;height:68px}}
+@media(max-width:600px){header #kota{gap:10px;padding:3px 9px 3px 6px;max-width:100%;height:auto;flex-wrap:wrap;justify-content:flex-start}#kota span{gap:5px}#kota em{display:block}#kota em i,.ks .k-uzun{display:none}#kota em b{display:block}.k-g{gap:13px}.k-g .halka{width:68px;height:68px}}
 .c .alt-ad>em{flex-shrink:9999;min-width:20px}.c .alt-ad>.b{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} /* dar kartta rozet seçim kutusuna binmesin */
 .d-kar{display:block;font-size:12.5px;font-weight:400;font-style:italic;color:var(--y-a84e2c);margin-top:1px}
 #ipucu{position:fixed;z-index:10;max-width:min(340px,calc(100% - 16px));width:max-content;background:var(--z-17161a);color:#fff;font-size:13px;line-height:1.4;padding:6px 11px;border-radius:8px;box-shadow:0 4px 16px #0004;overflow-wrap:anywhere;pointer-events:none}

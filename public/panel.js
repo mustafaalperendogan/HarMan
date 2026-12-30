@@ -617,11 +617,18 @@ function parcalariCiz() {
   const { tur, is, parcalar, oneri } = bolme;
   $('#bOneri').textContent = oneri || '';
   $('#bOneri').classList.toggle('bekle', /…$/.test(oneri || ''));
-  $('#bParcalar').innerHTML = parcalar.map((p, n) => `<div class="pr">${logo(is.model)}<input class="in" name="ad" maxlength="80" required placeholder="Parçanın adı, ör. DB işi" aria-label="Parçanın adı" value="${esc(p.ad)}">${parcalar.length > (tur === 'bol' ? 2 : 1) ? `<button type="button" class="kalem" data-parca-sil="${n}" aria-label="Parçayı kaldır">✕</button>` : '<span></span>'}
+  $('#bParcalar').innerHTML = parcalar.map((p, n) => `<div class="pr">${logo(hesapBul(p.hesap)?.model || is.model)}<input class="in" name="ad" maxlength="80" required placeholder="Parçanın adı, ör. DB işi" aria-label="Parçanın adı" value="${esc(p.ad)}">${parcalar.length > (tur === 'bol' ? 2 : 1) ? `<button type="button" class="kalem" data-parca-sil="${n}" aria-label="Parçayı kaldır">✕</button>` : '<span></span>'}
     <textarea name="gorev" rows="2" required placeholder="Ne yapsın, neye dokunmasın, sonucu kime iletsin?" aria-label="Görev">${esc(p.gorev)}</textarea>
-    <div class="pr-s"><select name="hesap" aria-label="Hesap" ${tur === 'bol' && !n ? 'disabled' : ''}>${bolHesaplari().map((h) => `<option value="${h.id}" ${h.id === p.hesap ? 'selected' : ''} ${h.uzak && !h.grup ? 'disabled' : ''}>${esc(h.ad)}${h.uzak && !h.grup ? ' (orada güncelleme gerekiyor)' : ''}</option>`).join('')}</select><select name="model" aria-label="Model">${secenekler({ ...MODEL_AD, '': 'Model: varsayılan' }, p.model)}</select><select name="caba" aria-label="Çaba">${secenekler({ ...CABA_AD, '': 'Çaba: varsayılan' }, p.caba)}</select>${tur === 'bol' && !n ? `<small>${esc(is.isim)} bu parçayla sürer</small>` : ''}</div></div>`).join('');
+    <div class="pr-s"><select name="hesap" aria-label="Hesap" ${tur === 'bol' && !n ? 'disabled' : ''}>${bolHesaplari().map((h) => `<option value="${h.id}" ${h.id === p.hesap ? 'selected' : ''} ${h.uzak && !h.grup ? 'disabled' : ''}>${esc(h.ad)}${h.uzak && !h.grup ? ' (orada güncelleme gerekiyor)' : ''}</option>`).join('')}</select><select name="model" aria-label="Model">${secenekler({ ...modelListesi(p.hesap), '': 'Model: varsayılan' }, p.model)}</select><select name="caba" aria-label="Çaba">${secenekler({ ...CABA_AD, '': 'Çaba: varsayılan' }, p.caba)}</select>${tur === 'bol' && !n ? `<small>${esc(is.isim)} bu parçayla sürer</small>` : ''}</div></div>`).join('');
   $('#bEkle').disabled = parcalar.length >= 6;
 }
+$('#bParcalar').addEventListener('change', (o) => {
+  if (o.target.name !== 'hesap') return;
+  parcalariOku();
+  const p = bolme.parcalar[[...$('#bParcalar').children].indexOf(o.target.closest('.pr'))];
+  if (!(p.model in modelListesi(p.hesap))) p.model = ''; // her aracın modelleri ayrı
+  parcalariCiz();
+});
 $('#bolPen').addEventListener('close', () => (bolme = null));
 
 // ---------- alanlar arası geçiş ----------
@@ -830,14 +837,14 @@ async function detayCiz() {
   const y = isYuzdesi(i);
   ciz(
     $('#dUst'),
-    `<div class="r">${kimlik(i)}<h3><span class="d-ad" title="${esc(i.ad)}">${esc(i.ad)}</span><span class="alt-ad"><em>${esc(i.arac)} · ${esc(i.hesapAd)}${i.sonModel ? ' · ' + esc(modelAdi(i.sonModel)) : ''}${grupBul(i.grup) ? ' · ' + esc(grupBul(i.grup).ad) : ''}</em>${orkMu(i) ? '' : kalem(i)}</span>${i.karakter ? `<small class="d-kar">${esc(i.karakter)}</small>` : ''}</h3><span class="d-pencere"><button id="dTam" title="${tamEkran ? 'Küçült' : 'Tam ekran'}" aria-label="Tam ekran" aria-pressed="${tamEkran}">${simge(tamEkran ? 'kucult' : 'buyut')}</button><button id="dKapat" title="Kapat" aria-label="Kapat">${simge('kapat')}</button></span></div>
+    `<div class="r">${kimlik(i)}<h3><span class="d-ad" title="${esc(i.ad)}">${esc(i.ad)}</span><span class="alt-ad"><em>${esc(aracHesap(i.arac, i.hesapAd))}${i.sonModel ? ' · ' + esc(modelAdi(i.sonModel)) : ''}${grupBul(i.grup) ? ' · ' + esc(grupBul(i.grup).ad) : ''}</em>${orkMu(i) ? '' : kalem(i)}</span>${i.karakter ? `<small class="d-kar">${esc(i.karakter)}</small>` : ''}</h3><span class="d-pencere"><button id="dTam" title="${tamEkran ? 'Küçült' : 'Tam ekran'}" aria-label="Tam ekran" aria-pressed="${tamEkran}">${simge(tamEkran ? 'kucult' : 'buyut')}</button><button id="dKapat" title="Kapat" aria-label="Kapat">${simge('kapat')}</button></span></div>
      <div class="r p">${rozet(i.durum)}${kaynakRozeti(i)}<div class="s">${altSatir(i)}</div>${cubuk(y, 'd-' + i.id)}<b>%${y}</b></div>
      ${i.adimlar.length ? `<details><summary>Adımlar</summary><ol>${i.adimlar.map((a) => `<li class="${a.bitti ? 'ok' : ''}">${a.bitti ? '✓' : '○'} ${esc(a.ad)}</li>`).join('')}</ol></details>` : ''}`
   );
   ciz($('#dDugme'), dugmeler(i)); // ajanın sorduğu sorunun cevapları
   ciz(
     $('#dModel'),
-    `<label>Model<select data-model="model" data-is="${i.id}">${secenekler(MODEL_AD, i.secModel)}</select></label><label>Çaba<select data-model="caba" data-is="${i.id}">${secenekler(CABA_AD, i.secCaba)}</select></label>`
+    `<label>Model<select data-model="model" data-is="${i.id}">${secenekler(modelListesi(i.hesap), i.secModel)}</select></label><label>Çaba<select data-model="caba" data-is="${i.id}">${secenekler(CABA_AD, i.secCaba)}</select></label>`
   );
   const surer = ['calisiyor', 'sirada'].includes(i.durum);
   const arac = (ad, simgeAdi, veriler, ek = '') => `<button ${veriler} ${ek}>${simge(simgeAdi)}<span>${ad}</span></button>`;
@@ -846,7 +853,7 @@ async function detayCiz() {
     arac('Yapılan işler', 'liste', `data-akis="${i.id}"`) +
       (i.telefon?.url
         ? `<a href="${esc(i.telefon.url)}" target="_blank" rel="noopener noreferrer">${simge('dis')}<span>claude.ai</span></a>` + arac('Panele al', 'telefon', `data-telefon="${i.id}"`)
-        : surer || i.uzak ? '' : arac('Telefonda aç', 'telefon', `data-telefon="${i.id}" data-tac="1"`, 'title="İş claude.ai/code ve mobil uygulamada görünür, oradan devam edebilirsin"')) +
+        : surer || i.uzak || i.model === 'codex' ? '' : arac('Telefonda aç', 'telefon', `data-telefon="${i.id}" data-tac="1"`, 'title="İş claude.ai/code ve mobil uygulamada görünür, oradan devam edebilirsin"')) +
       (!orkMu(i) && !i.grup && !i.telefon && !i.arsiv && !surer ? arac('Böl', 'bol', `data-bol="${i.id}"`, 'title="İşi birden çok rençbere böl"') : '') +
       (surer ? arac('Durdur', 'dur', `data-durdur="${i.id}"`) : !kapaliMi(i) && !orkMu(i) ? arac('Bitti', 'tamam', `data-bitir="${i.id}"`, 'title="Bitti olarak işaretle"') : '') +
       (kapaliMi(i) || orkMu(i) ? '' : arac('İptal et', 'iptal', `data-iptal="${i.id}"`)) +
@@ -1321,7 +1328,7 @@ function kotaCiz() {
   if (!$('#kotaPen').matches(':popover-open')) return;
   const sinirAdi = (t) => (t === 'bes' ? '5 saatlik' : t === 'hafta' ? 'Haftalık' : `Haftalık · ${t.slice(6)}`);
   ciz($('#kotaPen'), l.map((h) => {
-    if (!h.kota) return `<section><h3>${esc(h.ad)}</h3><p>${h.uzak && !h.giris ? 'Bağlı değil.' : h.uzak && !h.kotaVerir ? 'Yüzdeleri görmek için oradaki bağlantı programı güncellenmeli.' : 'Bilgi henüz alınamadı.'}</p></section>`;
+    if (!h.kota) return `<section><h3>${esc(h.ad)}</h3><p>${h.uzak && !h.giris ? 'Bağlı değil.' : h.uzak && !h.kotaVerir ? 'Yüzdeleri görmek için oradaki bağlantı programı güncellenmeli.' : h.model === 'codex' ? 'İlk Codex işinden sonra görünür.' : 'Bilgi henüz alınamadı.'}</p></section>`;
     const dk = Math.floor((Date.now() - h.kota.zaman) / 60000);
     return `<section><h3>${esc(h.ad)}<small>${dk < 1 ? 'şimdi alındı' : dk < 60 ? dk + ' dk önce alındı' : kotaZaman(h.kota.zaman) + ' bilgisi'}</small></h3><div class="k-g">${kotaHalka(h)}<div>${h.kota.sinirlar.map((s) => { const y = kotaYuzde(s); return `<div class="ks ${kotaTur(s.tur)} ${kotaSinif(y)}"><div>${esc(sinirAdi(s.tur))}<small>${s.sifir ? (s.sifir < Date.now() ? 'Yenilendi' : '<span class="k-uzun">Sıfırlanma: </span>' + kotaZaman(s.sifir)) : ''}</small><b>%${y}</b></div><div class="t" role="progressbar" aria-label="${esc(sinirAdi(s.tur))}" aria-valuenow="${y}" aria-valuemin="0" aria-valuemax="100"><div style="width:${y}%"></div></div></div>`; }).join('')}</div></div></section>`;
   }).join(''));
@@ -1666,9 +1673,11 @@ document.addEventListener('keydown', (o) => { if (o.key === 'Escape' && acikIs &
 const MODEL_AD = { '': 'Varsayılan', opus: 'Opus', sonnet: 'Sonnet', haiku: 'Haiku', fable: 'Fable (ek kredi isteyebilir)' };
 const CABA_AD = { '': 'Varsayılan', low: 'Düşük', medium: 'Orta', high: 'Yüksek', xhigh: 'Çok yüksek', max: 'En yüksek' };
 const secenekler = (l, secili = '') => Object.entries(l).map(([k, ad]) => `<option value="${k}" ${k === secili ? 'selected' : ''}>${ad}</option>`).join('');
-// claude-opus-5-5 -> Opus 5.5
-const modelAdi = (m) => (m || '').replace(/^claude-/, '').replace(/-\d{8}$/, '').replace(/\[.*$/, '').replace(/^([a-z]+)-(\d+)(?:-(\d+))?.*$/, (_, ad, a, b) => ad[0].toUpperCase() + ad.slice(1) + ' ' + a + (b ? '.' + b : ''));
-$('#yModel').innerHTML = secenekler(MODEL_AD);
+const aracHesap = (arac, ad) => (arac === ad ? ad : `${arac} · ${ad}`); // hesabın adı da “Codex” olabilir
+const hesapBul = (id) => veri.hesaplar.find((h) => h.id === id);
+const modelListesi = (hesap) => (hesapBul(hesap)?.modeller ? { '': 'Varsayılan', ...hesapBul(hesap).modeller } : MODEL_AD);
+// claude-opus-5-5 -> Opus 5.5; Codex modellerinin adı hesaptan gelir
+const modelAdi = (m) => veri.hesaplar.find((h) => h.modeller?.[m])?.modeller[m] || (m || '').replace(/^claude-/, '').replace(/-\d{8}$/, '').replace(/\[.*$/, '').replace(/^([a-z]+)-(\d+)(?:-(\d+))?.*$/, (_, ad, a, b) => ad[0].toUpperCase() + ad.slice(1) + ' ' + a + (b ? '.' + b : ''));
 $('#yCaba').innerHTML = secenekler(CABA_AD);
 const OTO = '*otomatik'; // “*” klasör adında olamaz
 let esKodu = ''; // ev makinesini eşleme kodu
@@ -1683,11 +1692,15 @@ function hesaplariCiz() {
   ciz(
     $('#yHesap'),
     veri.hesaplar
-      .map((h) => `<label class="hs ${h.giris ? '' : 'kapali'}"><input type="radio" name="hesap" value="${h.id}" required ${h.giris ? '' : 'disabled'} ${h.id === secilen && h.giris ? 'checked' : ''}>${logo('claude')}<span><b>Claude Code · ${esc(h.ad)}</b><small>${alt(h)}</small></span></label>`)
+      .map((h) => `<label class="hs ${h.giris ? '' : 'kapali'}"><input type="radio" name="hesap" value="${h.id}" required ${h.giris ? '' : 'disabled'} ${h.id === secilen && h.giris ? 'checked' : ''}>${logo(h.model)}<span><b>${esc(aracHesap(h.arac, h.ad))}</b><small>${alt(h)}</small></span></label>`)
       .join('') +
       // Şimdilik yalnız görsel; sunucuda karşılığı yok, seçilemez.
-      [['codex', 'Codex'], ['zai', 'Z.ai'], ['openrouter', 'OpenRouter (API, Free)']].map(([m, ad]) => `<label class="hs kapali"><input type="radio" disabled>${logo(m)}<b>${ad}</b></label>`).join('')
+      [...(veri.hesaplar.some((h) => h.model === 'codex') ? [] : [['codex', 'Codex']]), ['zai', 'Z.ai'], ['openrouter', 'OpenRouter (API, Free)']].map(([m, ad]) => `<label class="hs kapali"><input type="radio" disabled>${logo(m)}<b>${ad}</b></label>`).join('')
   );
+}
+function modelleriCiz() {
+  const l = modelListesi($('#yForm').hesap?.value);
+  $('#yModel').innerHTML = secenekler(l, $('#yModel').value in l ? $('#yModel').value : '');
 }
 // Klasörler seçilen ajanın makinesinden gelir.
 async function klasorleriCiz() {
@@ -1696,7 +1709,7 @@ async function klasorleriCiz() {
   if (($('#yForm').hesap?.value || veri.hesaplar[0]?.id) !== hesap) return; // bu arada başka ajan seçildi
   $('#yKlasor').innerHTML = `<option value="">${esc(ana)} (ana klasör)</option><option value="${OTO}">Otomatik: rençber bulsun, yoksa oluştursun</option>` + liste.map((k) => `<option value="${esc(k.yol)}">${esc(k.ad)}</option>`).join('');
 }
-$('#yHesap').addEventListener('change', () => dene(klasorleriCiz));
+$('#yHesap').addEventListener('change', () => { modelleriCiz(); dene(klasorleriCiz); });
 $('#dModel').addEventListener('change', (o) => dene(async () => {
   const { model, is } = o.target.dataset;
   const calisiyor = veri.isler.find((i) => i.id === is)?.durum === 'calisiyor';
@@ -1713,6 +1726,7 @@ function yeniAc(metin) {
   dene(async () => {
     esKodu = '';
     hesaplariCiz();
+    modelleriCiz();
     await klasorleriCiz();
     if (metin) $('#yForm').metin.value = metin;
     $('#yForm').dataset.kaynak = metin ? 'komut' : 'form';
