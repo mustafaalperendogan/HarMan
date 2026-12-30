@@ -230,6 +230,7 @@ test('API hakem olabilir; yazma aracı almaz', async () => {
   // Bölünen işte hakem işle kalır, gruba üye olmaz; kaldırılınca arşive gider.
   assert.equal((await istek('/api/bol/oner', { id: is.hakem.isId })).status, 400);
   assert.equal((await istek('/api/hakem', { id: is.hakem.isId, hesap: 'codex' })).status, 400);
+  assert.equal((await istek('/api/hakem', { id, hesap: 'codex' })).status, 409); // ikinci hakem atanmaz
   await json('/api/hakem/kaldir', { id });
   const l = await isler();
   assert.equal(l.find((i) => i.id === id).hakem, undefined);

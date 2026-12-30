@@ -18,6 +18,7 @@ Birden çok yapay zekâ ajanını tek ekrandan başlat, izle ve yönet.
 - Uzaktaki bir makine panele bağlanabilir. Makineler arasında dosya yalnız sen onaylayınca geçer.
 - Bir kart sessize alınabilir: bildirim göndermez, titremez; cevap yazınca kendiliğinden açılır.
 - Bekleyen iş ertesi iş gününe ya da seçtiğin zamana ertelenir, sonradan yeniden zamanlanabilir; süresi dolunca bildirimle geri döner.
+- Sağdaki konuşma paneli sabitlenir, sol kenarından sürüklenerek boyutlanır; kartlar kalan alana dizilir.
 - Dosya ekleme, dikte, arama, arşiv, toplu komut, kullanım sınırları, açık ve koyu mod, telefona uygulama gibi yükleme.
 
 | İş bölme ve haberleşme | Dosya onayı |
@@ -78,7 +79,7 @@ Codex de izin sormadan çalışır (`--yolo`). Claude'a tanıttığın MCP bağl
 
 ### Hakem
 
-Konuşma panelindeki **Hakem ata** ile seçilir; Claude Code, Codex ya da bir API bağlantısı olabilir. İşi yapandan farklı bir araç ya da model seçmek hataları daha iyi yakalar.
+Kartın üstündeki terazi simgesiyle ya da konuşma panelindeki **Hakem ata** ile seçilir; Claude Code, Codex ya da bir API bağlantısı olabilir. İşi yapandan farklı bir araç ya da model seçmek hataları daha iyi yakalar.
 
 - Rençber “bitti” deyince hakem çağrılır: isteği, sonucu ve yapılan işlemleri görür, dosyaları kendisi kontrol eder. Ulaşamadığı veriyi rençberden ister (denetim başına en çok 3 kez), doğrulayamadığını ayrıca yazar.
 - Ciddi hata varsa rençbere gider, düzelince yeniden bakılır. Tur sınırı (varsayılan 3) dolunca sana sorulur.
