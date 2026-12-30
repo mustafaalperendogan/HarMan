@@ -9,7 +9,8 @@ const SAKLA = 200; // grup başına ileti
 const EN_COK = 6; // gruptaki ajan
 const sade = (m) => String(m || '').trim().toLocaleLowerCase('tr');
 
-module.exports = function grupKur({ veri, isler, Hata, gunluk, makine }) {
+// silinince(g): grup dağılmadan hemen önce
+module.exports = function grupKur({ veri, isler, Hata, gunluk, makine, silinince }) {
   const DOSYA = path.join(veri, 'gruplar.json');
   let gruplar = [];
   try { gruplar = JSON.parse(fs.readFileSync(DOSYA, 'utf8')); } catch {}
@@ -35,14 +36,15 @@ module.exports = function grupKur({ veri, isler, Hata, gunluk, makine }) {
 
   return {
     EN_COK, bul, uyeler, kaydet, ileti,
+    hepsi: () => gruplar,
     yeni(ad, haberlesme) {
       const g = { id: randomUUID(), ad, haberlesme: haberlesme !== false, ardisik: 0, iletiler: [], olusturma: Date.now() };
       gruplar.push(g);
       gunluk('grup', { grup: g.id, ne: 'bolundu' });
       return g;
     },
-    sil(g) { gruplar = gruplar.filter((x) => x !== g); },
-    gorunum: () => gruplar.map((g) => ({ id: g.id, ad: g.ad, haberlesme: g.haberlesme, iletiSayisi: g.sayac || g.iletiler.length, iletiler: g.iletiler.slice(-30).map((i) => ({ ...i, metin: i.metin.slice(0, 600) })), istekler: (g.istekler || []).map(({ id, kimden, kime, nereye, ek, not, zaman }) => ({ id, kimden, kime, nereye, ad: ek.ad, boy: ek.boy, tur: ek.tur, ek: ek.id, not, zaman })) })),
+    sil(g) { silinince(g); gruplar = gruplar.filter((x) => x !== g); },
+    gorunum: () => gruplar.map((g) => ({ id: g.id, ad: g.ad, haberlesme: g.haberlesme, iletiSayisi: g.sayac || g.iletiler.length, ...(g.hakem && { hakem: { hesap: g.hakem.hesap, model: g.hakem.model, caba: g.hakem.caba, not: g.hakem.not, enCok: g.hakem.enCok, tur: g.hakem.tur, durum: g.hakem.durum, puan: g.hakem.puan, acik: g.hakem.acik, isId: g.hakem.isId, kayit: g.hakem.kayit || [] } }), iletiler: g.iletiler.slice(-30).map((i) => ({ ...i, metin: i.metin.slice(0, 600) })), istekler: (g.istekler || []).map(({ id, kimden, kime, nereye, ek, not, zaman }) => ({ id, kimden, kime, nereye, ad: ek.ad, boy: ek.boy, tur: ek.tur, ek: ek.id, not, zaman })) })),
     // Başka makineye gidecek dosya kullanıcı onaylayana kadar burada bekler.
     dosyaIste(g, is, a, ek, not) {
       (g.istekler ??= []).push({ id: randomUUID(), kimden: is.isim, kimdenId: is.id, kime: a.isim, kimeId: a.id, nereye: yer(a), ek, not, zaman: Date.now() });

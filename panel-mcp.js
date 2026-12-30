@@ -93,6 +93,13 @@ const soruAraci = {
   _meta: arac._meta,
 };
 const HAKEM = !!process.env.PANEL_HAKEM;
+if (process.env.PANEL_HAKEM === 'grup') {
+  const bulgu = hakemAraci.inputSchema.properties.bulgular.items;
+  bulgu.properties.kime = metin('Bu hatayı düzeltecek ajanın ismi');
+  bulgu.required.push('kime');
+  soruAraci.inputSchema.properties.kime = metin('Sorulacak ajanın ismi; bir çağrıda tek ajan');
+  soruAraci.inputSchema.required.push('kime');
+}
 function kararSorunu({ puan, bulgular }) {
   if (typeof puan !== 'number' || puan < 0 || puan > 10) return 'puan 0 ile 10 arasında bir sayı olmalı.';
   if (!Array.isArray(bulgular)) return 'bulgular bir liste olmalı; hata yoksa [] ver.';

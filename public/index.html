@@ -226,6 +226,8 @@ html[data-tema=koyu] textarea{background-color:var(--z-fff)}html[data-tema=koyu]
 .c.hakem-k{--a:var(--hk-z);background:var(--hk-z);border:2px solid var(--hk);box-shadow:0 0 0 3px color-mix(in srgb,var(--hk) 18%,transparent);animation:none}
 .hk-b{flex:none;background:var(--hk);color:var(--hk-y);font-size:12px;font-weight:700;letter-spacing:.06em;line-height:1.35;padding:3px 11px;border-radius:20px;white-space:nowrap}body:not(.liste) .c .hk-b{position:absolute;top:-13px;left:14px}.liste .hk-b,#dUst .hk-b{font-size:11px;padding:1px 8px;margin-left:6px}
 .alt-e .hk-c{border-color:var(--hk);color:var(--hk);font-weight:600}.alt-e .hk-c.kotu{border-color:#c8352b;color:var(--y-b3261e)}
+/* Grup hakemi çerçevenin altında, bütün parçaların genişliğinde durur */
+.c.hakem-g{grid-column:1/-1;height:auto;min-height:170px;border-width:3px}.c.hakem-g .m{flex:none}.tk-u .hk-c{border:1px solid var(--hk);border-radius:20px;color:var(--hk);font-size:12px;font-weight:600;padding:2px 9px}.tk-u .hk-c.kotu{border-color:#c8352b;color:var(--y-b3261e)}
 /* Hakemli iş, bölünmüş iş gibi çerçevede durur; tek başına hakemliyse çerçeve hakem rengindedir */
 .takim.hk-t{border-color:var(--hk)}.takim.hk-t .tk-u{background:var(--hk-z)}.tk-i .hk-bos{cursor:pointer;border-style:dashed;box-shadow:none;height:auto;min-height:150px;align-self:start}.il.hk-il{border-color:var(--hk);background:var(--hk-z)}.il p{white-space:pre-wrap}
 #denetimPen{width:min(900px,calc(100% - 24px));height:88vh;padding:0;overflow:hidden}#denetimPen[open]{display:flex;flex-direction:column}#dnUst{padding:16px 20px;border-bottom:1px solid var(--k-e6e5df)}#dnUst h3{flex:1;min-width:0}#dnUst h3 small{display:block;font-weight:400;font-size:13px;color:var(--y-6b6a65);margin-top:2px}#dnListe{flex:1;overflow:auto;padding:16px 20px;background:var(--z-faf9f6)}#dnSimdi{padding:10px 20px;border-top:1px solid var(--k-e6e5df);font-size:13.5px;overflow-wrap:anywhere}
@@ -289,7 +291,7 @@ body:not(.liste) .c .yaz:not(.olc):is(.kapan,.dinler,:has(textarea:focus)){z-ind
 
 <dialog id="hakemPen"><form id="hForm">
   <h2 id="hBaslik"></h2>
-  <p class="b-ac">Hakem ayrı bir rençberdir. İşi yapmaz; rençber “bitti” deyince sonucu kendisi kontrol eder, puanlar ve ciddi hataları düzeltmesi için rençbere gönderir. Farklı araç ya da model seçmek hataları daha iyi yakalar.</p>
+  <p class="b-ac" id="hAciklama"></p>
   <label class="al"><span>Hakem kim olsun?</span><select name="hesap" id="hHesap" required></select></label>
   <div class="iki"><label class="al"><span>Model</span><select name="model" id="hModel"></select></label><label class="al"><span>Çaba</span><select name="caba" id="hCaba"></select></label><label class="al"><span>En çok tur</span><select name="enCok" id="hTur"></select></label></div>
   <label class="al"><span>Özellikle neye baksın? (isteğe bağlı)</span><textarea name="not" rows="3" maxlength="2000" placeholder="Ör. tutarları kaynak dosyayla karşılaştır"></textarea></label>

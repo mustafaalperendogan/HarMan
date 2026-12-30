@@ -83,6 +83,7 @@ Konuşma panelindeki **Hakem ata** ile seçilir; Claude Code, Codex ya da bir AP
 - Rençber “bitti” deyince hakem çağrılır: isteği, sonucu ve yapılan işlemleri görür, dosyaları kendisi kontrol eder. Ulaşamadığı veriyi rençberden ister (denetim başına en çok 3 kez), doğrulayamadığını ayrıca yazar.
 - Ciddi hata varsa rençbere gider, düzelince yeniden bakılır. Tur sınırı (varsayılan 3) dolunca sana sorulur.
 - Hakemli iş ana ekranda kendi çerçevesinde durur; iş bölünmüşse hakem, denetlediği parçanın yanında aynı çerçevededir. **Denetim yazışması** hakemle rençberin yazıştıklarını ayrı pencerede canlı gösterir.
+- Bölünmüş işe **grup hakemi** de atanabilir (çerçevenin başlığından). Bütün parçalar bitince işin tamamına bakar: parçalar birlikte isteği karşılıyor mu, aralarında çelişki ya da boşluk var mı? Her ciddi hatayı sorumlu rençbere gönderir. Parçaların kendi hakemleri varsa önce onlar bitirir.
 - Hakemin kararı senin onayın sayılmaz. Hatasızlık garantisi vermez.
 - Codex hakem salt okunur korumalı alanda çalışır. Claude Code ve API hakemlerinde yazma araçları kapalıdır, komutla değişiklik yapmaması talimata dayanır.
 - Uzak makinedeki işlere hakem atanamaz.

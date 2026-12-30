@@ -23,11 +23,12 @@ async function isler() {
   let m = '';
   while (!m.includes('\n\n')) m += Buffer.from((await okur.read()).value).toString();
   await okur.cancel();
-  return JSON.parse(m.slice(6, m.indexOf('\n\n'))).isler;
+  const v = JSON.parse(m.slice(6, m.indexOf('\n\n')));
+  return Object.assign(v.isler, { gruplar: v.gruplar });
 }
 async function kosul(ad, uygun) {
   let l;
-  for (let n = 0; n < 120; n++) { l = await isler(); const s = uygun(l); if (s) return s; await bekle(100); }
+  for (let n = 0; n < 120; n++) { l = await isler(); const s = await uygun(l); if (s) return s; await bekle(100); }
   assert.fail(`${ad}: ${JSON.stringify(l.map((i) => [i.ad, i.durum, i.ozet, i.hakem]))}`);
 }
 const isBul = (id) => (l) => l.find((i) => i.id === id);
@@ -160,6 +161,58 @@ test('hakem rençberden veri ister, cevap ona döner, tur artmaz', async () => {
   assert.deepEqual(konusma.map((x) => x.taraf), ['hakem', 'rencber', 'hakem']);
   assert.ok(!JSON.stringify(yazisma).includes('İki ile ikiyi topla'));
   assert.deepEqual(is.hakem.kayit.map((k) => /^Hakem /.test(k.kimden)), [true, false, true]);
+});
+async function bolunmus(ek = {}) {
+  const id = await yeni();
+  await bitince(id);
+  const { grup } = await json('/api/bol', { id, parcalar: [{ ad: 'A', gorev: 'a', hesap: 'claude' }, { ad: 'B', gorev: ek.ikinci || 'b', hesap: 'claude' }] });
+  return { id, grup };
+}
+const grupHakemi = (g, durum) => kosul('grup hakemi ' + durum, (l) => { const h = l.gruplar.find((x) => x.id === g)?.hakem; return h?.durum === durum && { h, uye: l.filter((i) => i.grup === g), ref: l.find((i) => i.id === h.isId) }; });
+test('grup hakemi hepsi bitince bakar, hatayı sorumlusuna gönderir', async () => {
+  const { grup } = await bolunmus();
+  await json('/api/hakem', { grup, hesap: 'codex', not: 'VERİSOR' });
+  const { h, uye, ref } = await grupHakemi(grup, 'gecti');
+  assert.deepEqual([h.tur, h.puan], [1, 9.5]); // veri istemek tur saymaz
+  assert.equal(ref.durum, 'bitti');
+  assert.equal(ref.grup, undefined);
+  assert.ok(uye.every((i) => i.durum === 'bitti'));
+  const soru = (await mesajlar(uye[1].id)).filter((m) => /^Grup hakemi /.test(m.kimden));
+  assert.match(soru[0].metin, /bilgi istiyor/);
+  assert.ok(!(await mesajlar(uye[0].id)).some((m) => /^Grup hakemi /.test(m.kimden))); // ilgisiz parçaya gitmez
+
+  await json('/api/hakem', { grup, hesap: 'codex', not: 'yeni not' }); // aynı hakem, yeni ayar: baştan
+  await grupHakemi(grup, 'gecti');
+  const { yazisma } = await json('/api/hakem/yazisma?grup=' + grup);
+  assert.ok(yazisma.some((m) => m.taraf === 'rencber' && m.kimden === uye[1].isim));
+  await json('/api/grup/birlestir', { id: grup });
+  assert.ok((await isler()).find((i) => i.id === ref.id).arsiv);
+});
+test('grup hakemi: düzeltme döngüsü, tur sınırı ve düğme', async () => {
+  const { grup } = await bolunmus();
+  await json('/api/hakem', { grup, hesap: 'codex', enCok: 2, not: 'İNATÇI' });
+  let s = await grupHakemi(grup, 'sinir');
+  assert.equal(s.h.tur, 2);
+  assert.equal(s.ref.durum, 'onay_bekliyor');
+  const giden = (await mesajlar(s.uye[1].id)).filter((m) => /^Grup hakemi /.test(m.kimden));
+  assert.equal(giden.length, 1);
+  assert.match(giden[0].metin, /Sana düşen[\s\S]*Toplam yanlış/);
+  await json('/api/mesaj', { idler: [s.ref.id], metin: 'Bulguları düzelt' });
+  await kosul('ikinci gönderim', async () => (await mesajlar(s.uye[1].id)).filter((m) => /^Grup hakemi /.test(m.kimden)).length >= 2);
+  s = await grupHakemi(grup, 'sinir');
+  assert.ok(!(await mesajlar(s.ref.id)).some((m) => m.kim === 'sen')); // düğme hakemin konuşmasına yazılmaz
+  await json('/api/hakem/kaldir', { grup });
+  assert.equal((await isler()).gruplar.find((g) => g.id === grup).hakem, undefined);
+});
+test('grup hakemi bitmemiş parçayı bekler', async () => {
+  const { grup } = await bolunmus({ ikinci: 'SOR' });
+  await json('/api/hakem', { grup, hesap: 'codex' });
+  const bekleyen = await kosul('soru', (l) => l.find((i) => i.grup === grup && i.durum === 'onay_bekliyor'));
+  await bekle(600);
+  assert.equal((await isler()).gruplar.find((g) => g.id === grup).hakem.durum, 'bekliyor');
+  assert.equal((await istek('/api/hakem/denetle', { grup })).status, 409);
+  await json('/api/bitir', { id: bekleyen.id });
+  await grupHakemi(grup, 'gecti');
 });
 test('API hakem olabilir; yazma aracı almaz', async () => {
   const { id: api } = await json('/api/baglanti', { ad: 'OpenRouter', adres: `http://127.0.0.1:${servis.address().port}/v1`, modeller: [{ id: 'm/bir', ad: 'Bir' }] });
