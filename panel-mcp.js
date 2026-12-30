@@ -48,10 +48,10 @@ async function panel(yol, govde) {
 const orkestraAraclari = {
   ajan_ac: {
     description: 'Panelde yeni bir ajan kartı açar ve görevi başlatır. Ajan bu konuşmayı görmez; gorev tek başına anlaşılır olmalı.',
-    alanlar: { ad: metin('Kartın kısa adı (en çok 80 karakter)'), gorev: metin('Ajana verilecek tam görev: ne yapacak, hangi kayıt/numara, kapsam, neyi yapmayacak, ne teslim edecek'), klasor: metin('Çalışma klasörü, ana klasöre göre yol. Boş bırakılırsa ana klasör.'), model: metin('opus, sonnet, haiku ya da fable. Yalnız kullanıcı isterse ver.'), caba: metin('low, medium, high, xhigh ya da max. Yalnız kullanıcı isterse ver.') },
+    alanlar: { ad: metin('Kartın kısa adı (en çok 80 karakter)'), gorev: metin('Ajana verilecek tam görev: ne yapacak, hangi kayıt/numara, kapsam, neyi yapmayacak, ne teslim edecek'), klasor: metin('Çalışma klasörü, ana klasöre göre yol. Boş bırakılırsa ana klasör.'), hesap: metin(`Ajanın çalışacağı hesabın kimliği. Yalnız kullanıcı isterse ver (ör. “Codex yapsın”); boşsa senin hesabın. Olabilecekler: ${process.env.PANEL_HESAPLAR || ''}`), model: metin('Claude Code: opus, sonnet, haiku ya da fable. Codex: modelin tam kimliği. Yalnız kullanıcı isterse ver.'), caba: metin('low, medium, high, xhigh ya da max. Yalnız kullanıcı isterse ver.') },
     zorunlu: ['ad', 'gorev'],
     yap: async (g) => {
-      const y = await panel('/api/yeni', { ad: g.ad, metin: g.gorev, klasor: g.klasor || '', model: g.model, caba: g.caba, hesap: process.env.PANEL_HESAP, kaynak: 'ajan' });
+      const y = await panel('/api/yeni', { ad: g.ad, metin: g.gorev, klasor: g.klasor || '', model: g.model, caba: g.caba, hesap: g.hesap || process.env.PANEL_HESAP, kaynak: 'ajan' });
       return `Açıldı, ismi: ${y.isim}, id: ${y.id}`;
     },
   },
