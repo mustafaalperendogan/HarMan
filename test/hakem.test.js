@@ -153,6 +153,13 @@ test('hakem rençberden veri ister, cevap ona döner, tur artmaz', async () => {
   const son = JSON.parse(fs.readFileSync(path.join(CODEX_EV, 'cagrilar.jsonl'), 'utf8').trim().split('\n').at(-1));
   assert.match(son.istem, /sorularına cevap verdi[\s\S]*CEVABI:\nYapıldı\./);
   assert.ok(!son.istem.includes('Kaynak satırı ver'));
+
+  // Yazışma ekranı: soru, cevap ve karar sırayla; kullanıcıyla konuşma yok.
+  const { yazisma } = await json('/api/hakem/yazisma?id=' + id);
+  const konusma = yazisma.filter((x) => x.taraf !== 'olay');
+  assert.deepEqual(konusma.map((x) => x.taraf), ['hakem', 'rencber', 'hakem']);
+  assert.ok(!JSON.stringify(yazisma).includes('İki ile ikiyi topla'));
+  assert.deepEqual(is.hakem.kayit.map((k) => /^Hakem /.test(k.kimden)), [true, false, true]);
 });
 test('API hakem olabilir; yazma aracı almaz', async () => {
   const { id: api } = await json('/api/baglanti', { ad: 'OpenRouter', adres: `http://127.0.0.1:${servis.address().port}/v1`, modeller: [{ id: 'm/bir', ad: 'Bir' }] });

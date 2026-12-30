@@ -38,6 +38,10 @@ function hakemKur({ isler, Hata, mesajlar, mesajEkle, mesajGonder, yeniIs, giris
   const hakemi = (is) => isler.find((b) => b.id === is.hakem?.isId);
   const isi = (ref) => isler.find((b) => b.id === ref.hakemlik && b.hakem?.isId === ref.id);
 
+  // Çerçevedeki kısa akış; tamamı yazisma() ile iki konuşmadan derlenir.
+  const kayit = (is, kimden, metin) => { is.hakem.kayit = [...(is.hakem.kayit || []), { zaman: Date.now(), kimden, metin: kirp(String(metin).trim(), 500) }].slice(-20); };
+  const sonCevap = (is) => mesajlar(is).slice(is.hakem.mesajNo || 0).filter((m) => m.kim === 'ajan').at(-1)?.metin;
+
   // Hakeme giden metin. İlk turda işin tamamı, sonrakilerde yalnız yeni olanlar.
   function istem(is, ilk) {
     const h = is.hakem;
@@ -64,6 +68,7 @@ function hakemKur({ isler, Hata, mesajlar, mesajEkle, mesajGonder, yeniIs, giris
   function olmadi(is, neden) {
     bitir(is, 'hata', { durum: 'sira_sende', ozet: `Hakem denetleyemedi: ${neden}`.slice(0, 300), secenekler: [] });
     mesajEkle(is, 'hata', `Hakem denetleyemedi: ${neden}`);
+    kayit(is, 'Hakem', `Denetleyemedi: ${neden}`);
     gunluk('hakem', { is: is.id, ne: 'olmadi' });
   }
   // Süren denetimi keser; iş denetimden önceki haline döner.
@@ -77,6 +82,7 @@ function hakemKur({ isler, Hata, mesajlar, mesajEkle, mesajGonder, yeniIs, giris
 
   function denetle(is) {
     const h = is.hakem;
+    if (h.durum === 'duzeltiyor' && sonCevap(is)) kayit(is, is.isim, sonCevap(is));
     h.tur = (h.tur || 0) + 1;
     h.onceki = { durum: is.durum, ozet: is.ozet, secenekler: is.secenekler, adimlar: is.adimlar };
     delete h.hatirlatildi;
@@ -125,6 +131,7 @@ function hakemKur({ isler, Hata, mesajlar, mesajEkle, mesajGonder, yeniIs, giris
     Object.assign(ref, { durum: 'bitti', ozet, secenekler: [] });
     gunluk('hakem', { is: is.id, ne: 'karar', tur: h.tur, puan, ciddi, bulgu: bulgular.length });
     const kimden = `Hakem ${ref.isim}`;
+    kayit(is, kimden, `${ozet} (${h.tur}. tur)${bulgular.length ? '\n' + bulgular.map((b) => `- ${b.sorun}`).join('\n') : ''}`);
     const yazi = `${ozet} (${h.tur}. tur${apiMi(ref.hesap) && ref.sonModel ? ` · ${ref.sonModel}` : ''})${karar.ozet ? `\n${karar.ozet}` : ''}${bulgular.length ? `\n\n${bulguMetni(bulgular)}` : ''}${dogrulanamayan.length ? `\n\nDoğrulayamadıkları:\n${dogrulanamayan.map((x) => '- ' + x).join('\n')}` : ''}`;
     if (!ciddi) {
       bitir(is, 'gecti');
@@ -148,6 +155,7 @@ Her bulguyu kendin kontrol et. Doğruysa düzelt; yanlışsa düzeltme, nedenini
     const h = is.hakem;
     const liste = sorular.map((s, n) => `${n + 1}. ${s}`).join('\n');
     h.durum = 'soruyor';
+    kayit(is, `Hakem ${ref.isim}`, `Bilgi istiyor:\n${liste}`);
     h.mesajNo = mesajlar(is).length + 1; // sorunun kendisi hakeme geri gitmez
     Object.assign(ref, { durum: 'ajan_bekliyor', ozet: `${is.isim} adlı rençberden bilgi bekliyor`, secenekler: [] });
     gunluk('hakem', { is: is.id, ne: 'soru', tur: h.tur, soru: sorular.length });
@@ -160,6 +168,7 @@ Yalnız istenen bilgiyi topla; işte ya da kayıtlarda hiçbir şeyi değiştirm
     const h = is.hakem;
     const ref = hakemi(is);
     const l = mesajlar(is).slice(h.mesajNo);
+    if (sonCevap(is)) kayit(is, is.isim, sonCevap(is));
     h.mesajNo = mesajlar(is).length;
     is.adimlar = h.onceki.adimlar; // soru için açılan geçici plan, işin planının yerine geçmesin
     beklet(is);
@@ -170,6 +179,24 @@ Yalnız istenen bilgiyi topla; işte ya da kayıtlarda hiçbir şeyi değiştirm
 
   return {
     kes, denetle, sonuc, isi, hakemi,
+    // Hakemle rençberin bütün yazışması, zaman sırasıyla. Rençberin yalnız hakeme verdiği cevaplar alınır, kullanıcıyla konuşması alınmaz.
+    yazisma(is) {
+      const l = [];
+      let hakeme = false;
+      for (const m of mesajlar(is)) {
+        if (m.kim === 'arkadas' && String(m.kimden).startsWith('Hakem ')) { hakeme = true; l.push({ taraf: 'hakem', kimden: m.kimden, metin: m.metin, zaman: m.zaman }); }
+        else if (['sen', 'ork', 'arkadas'].includes(m.kim)) hakeme = false;
+        else if (hakeme && m.kim === 'ajan') l.push({ taraf: 'rencber', kimden: is.isim, metin: m.metin, zaman: m.zaman });
+        else if (m.kim === 'hata' && m.metin.startsWith('Hakem ')) l.push({ taraf: 'olay', metin: m.metin, zaman: m.zaman });
+      }
+      const ref = hakemi(is);
+      for (const m of ref ? mesajlar(ref) : []) {
+        if (m.kim === 'arkadas') l.push({ taraf: 'olay', metin: m.metin, zaman: m.zaman });
+        else if (m.kim === 'ajan') l.push({ taraf: 'hakem', kimden: `Hakem ${ref.isim}`, metin: m.metin, zaman: m.zaman, not: true });
+        else if (m.kim === 'sen') l.push({ taraf: 'sen', metin: m.metin, zaman: m.zaman });
+      }
+      return l.sort((a, b) => a.zaman - b.zaman).slice(-300);
+    },
     // İşin turu hatasız kapandı. Hakemin sorusu cevaplandıysa ona döner; iş bittiyse ve denetlenecek yeni bir şey varsa hakem çağrılır.
     // Araç kullanılmayan kısa cevap denetlenmez.
     turBitti(is, aracSayisi) {
@@ -195,7 +222,7 @@ Yalnız istenen bilgiyi topla; işte ya da kayıtlarda hiçbir şeyi değiştirm
       const eski = is.hakem;
       const ayni = eski && eski.hesap === hesap && (eski.model || '') === (model || '') && hakemi(is);
       if (eski && !ayni) this.birak(is);
-      is.hakem = { hesap, ...(model && { model }), ...(caba && { caba }), ...(not && { not }), enCok, tur: 0, durum: 'bekliyor', ...(ayni && { isId: eski.isId, mesajNo: eski.mesajNo }) };
+      is.hakem = { hesap, ...(model && { model }), ...(caba && { caba }), ...(not && { not }), enCok, tur: 0, durum: 'bekliyor', ...(eski?.kayit && { kayit: eski.kayit }), ...(ayni && { isId: eski.isId, mesajNo: eski.mesajNo }) };
     },
     // Hakemin kartı arşive gider, işin kendisi etkilenmez.
     birak(is) {

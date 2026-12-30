@@ -226,6 +226,10 @@ html[data-tema=koyu] textarea{background-color:var(--z-fff)}html[data-tema=koyu]
 .c.hakem-k{--a:var(--hk-z);background:var(--hk-z);border:2px solid var(--hk);box-shadow:0 0 0 3px color-mix(in srgb,var(--hk) 18%,transparent);animation:none}
 .hk-b{flex:none;background:var(--hk);color:var(--hk-y);font-size:12px;font-weight:700;letter-spacing:.06em;line-height:1.35;padding:3px 11px;border-radius:20px;white-space:nowrap}body:not(.liste) .c .hk-b{position:absolute;top:-13px;left:14px}.liste .hk-b,#dUst .hk-b{font-size:11px;padding:1px 8px;margin-left:6px}
 .alt-e .hk-c{border-color:var(--hk);color:var(--hk);font-weight:600}.alt-e .hk-c.kotu{border-color:#c8352b;color:var(--y-b3261e)}
+/* Hakemli iş, bölünmüş iş gibi çerçevede durur; tek başına hakemliyse çerçeve hakem rengindedir */
+.takim.hk-t{border-color:var(--hk)}.takim.hk-t .tk-u{background:var(--hk-z)}.tk-i .hk-bos{cursor:pointer;border-style:dashed;box-shadow:none;height:auto;min-height:150px;align-self:start}.il.hk-il{border-color:var(--hk);background:var(--hk-z)}.il p{white-space:pre-wrap}
+#denetimPen{width:min(900px,calc(100% - 24px));height:88vh;padding:0;overflow:hidden}#denetimPen[open]{display:flex;flex-direction:column}#dnUst{padding:16px 20px;border-bottom:1px solid var(--k-e6e5df)}#dnUst h3{flex:1;min-width:0}#dnUst h3 small{display:block;font-weight:400;font-size:13px;color:var(--y-6b6a65);margin-top:2px}#dnListe{flex:1;overflow:auto;padding:16px 20px;background:var(--z-faf9f6)}#dnSimdi{padding:10px 20px;border-top:1px solid var(--k-e6e5df);font-size:13.5px;overflow-wrap:anywhere}
+.msg.d-hakem{background:var(--hk-z);border-color:var(--hk)}.msg.d-hakem small b{color:var(--hk)}.msg.d-rencber{margin-left:auto}.msg.d-olay{margin:4px auto 12px;background:none;border:0;padding:0;font-size:12.5px;color:var(--y-6b6a65);text-align:center}
 #hKaldir{margin-right:auto}@media(max-width:600px){#hForm .son{flex-wrap:wrap}#hForm .son button{min-height:42px;flex:1 1 40%}}
 body:not(.liste) .c .yaz:not(.olc):is(.kapan,.dinler,:has(textarea:focus)){z-index:2}
 /* Ayarlar sekmeleri */
@@ -280,6 +284,8 @@ body:not(.liste) .c .yaz:not(.olc):is(.kapan,.dinler,:has(textarea:focus)){z-ind
   <div id="bParcalar"></div>
   <div class="r son"><button type="button" id="bEkle">+ Parça ekle</button><label id="bHab"><input type="checkbox" class="k" checked>Birbirlerine yazabilsinler</label><button type="button" id="bIptal">Vazgeç</button><button class="pri">Böl ve başlat</button></div>
 </form></dialog>
+
+<dialog id="denetimPen" aria-label="Denetim yazışması"><div id="dnUst"></div><div id="dnListe"></div><div id="dnSimdi"></div></dialog>
 
 <dialog id="hakemPen"><form id="hForm">
   <h2 id="hBaslik"></h2>

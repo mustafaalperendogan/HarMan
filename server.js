@@ -198,7 +198,7 @@ const gorunum = () => ({
   gruplar: grup.gorunum(),
   isler: isler.map(({ bekleyen, adaylar, uzakTur, sonBildirim, ekler: _ekler, hakem: h, ...is }) => ({
     ...is,
-    ...(h && { hakem: { hesap: h.hesap, model: h.model, caba: h.caba, not: h.not, enCok: h.enCok, tur: h.tur, durum: h.durum, puan: h.puan, acik: h.acik, isId: h.isId } }),
+    ...(h && { hakem: { hesap: h.hesap, model: h.model, caba: h.caba, not: h.not, enCok: h.enCok, tur: h.tur, durum: h.durum, puan: h.puan, acik: h.acik, isId: h.isId, kayit: h.kayit || [] } }),
     ...(uzakMi(is) && { uzak: true }),
     ...(uzakMi(is) && !uzak.bagli() && is.durum === 'calisiyor' && { sonArac: 'Ev bağlantısı koptu, yeniden bağlanması bekleniyor' }),
     ...(uzakMi(is) && !uzak.hazir() && is.durum === 'sirada' && { ozet: 'Ev bağlanınca başlayacak' }),
@@ -1131,6 +1131,10 @@ const uclar = {
     if (is.durum === 'bitti' && is.oturumVar && !surecler.has(is.id) && !is.telefon) hakem.denetle(is);
     siradakileriBaslat();
     return {};
+  },
+  'GET /api/hakem/yazisma': (_, q) => {
+    const is = isBul(q.get('id'));
+    return { yazisma: is.hakem ? hakem.yazisma(is) : [] };
   },
   'POST /api/hakem/denetle': async (g) => {
     const is = denetlenebilir(isBul(g.id));
