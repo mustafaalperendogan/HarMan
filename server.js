@@ -1146,6 +1146,8 @@ const uclar = {
     modelSec({ hesap: g.hesap }, g);
     const enCok = g.enCok === undefined ? 3 : g.enCok;
     if (!Number.isInteger(enCok) || enCok < 1 || enCok > EN_COK_TUR) throw new Hata(400, `Tur sayısı 1 ile ${EN_COK_TUR} arasında olmalı`);
+    const simdiki = (gr || is).hakem;
+    if (simdiki && simdiki.hesap !== g.hesap) throw new Hata(409, 'Hakem zaten atanmış; başkasını atamak için önce kaldır');
     const ayar = { hesap: g.hesap, model: g.model, caba: g.caba, not: String(g.not || '').trim().slice(0, 2000), enCok };
     if (gr) grupHakemi.ata(gr, ayar);
     else hakem.ata(is, ayar);

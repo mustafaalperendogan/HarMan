@@ -281,6 +281,8 @@ const hakemGrubuBul = (i) => i.hakemlik?.startsWith('grup:') && veri.gruplar.fin
 const guncelMi = (i) => (hakemIsi(i) && !i.arsiv ? guncelMi(hakemIsi(i)) : hakemGrubuBul(i) && !i.arsiv ? veri.isler.some((b) => b.grup === hakemGrubuBul(i).id && taze(b)) : taze(i)) || (!i.arsiv && !!i.grup && veri.isler.some((b) => b.grup === i.grup && taze(b))); // ana ekranda duran; grup dağılmadan birlikte durur
 const suruyorMu = (i) => i.durum === 'calisiyor' || i.durum === 'sirada';
 const ertelemeSimgesi = (i) => (!bekliyorMu(i) || i.arsiv ? '' : `<button class="kalem" data-ertele="${i.id}" title="Ertele" aria-label="${esc(i.ad)}: ertele">${simge('saat')}</button>`);
+// Hakem bir kez atanır; atanmışsa düğme pasiftir, ayarı çerçeveden ya da hakemin panelinden değişir.
+const hakemSimgesi = (i) => (i.hakemlik || i.uzak || i.arsiv ? '' : `<button class="kalem" data-hakem="${i.id}" ${i.hakem ? 'disabled title="Hakem atanmış"' : 'title="Hakem ata"'} aria-label="${esc(i.ad)}: hakem ata">${simge('hakem')}</button>`);
 // Bekleyen kartta sessize alma, sessiz kartta geri açma düğmesi. Üstü çizili zil: kart sessiz.
 const sessizAdi = (i) => (i.sessiz ? 'Bildirimi aç' : 'Sessize al');
 const sessizSimgesi = (i) => (!i.sessiz && !bekliyorMu(i) ? '' : `<button class="kalem ses ${i.sessiz ? 'kapali' : ''}" data-sessiz="${i.id}" title="${i.sessiz ? 'Sessiz: bildirim gelmez. Açmak için bas' : 'Bildirimi durdur'}" aria-label="${esc(i.ad)}: ${sessizAdi(i)}">${simge(i.sessiz ? 'sessiz' : 'zil')}</button>`);
@@ -360,7 +362,7 @@ function kart(i) {
   const y = isYuzdesi(i);
   const sec = secili.has(i.id);
   return `<article class="c c-${DURUM[i.durum][2]} ${i.hakemlik ? 'hakem-k' : ''} ${hakemGrubuBul(i) && !bulunan && !i.arsiv ? 'hakem-g' : ''} ${bekliyorMu(i) ? 'att' : ''} ${i.sessiz ? 'sessiz' : ''} ${titresinMi(i) ? 'titre' : ''} ${['', 'bekle1', 'bekle2'][beklemeDuzeyi(i)]} ${sec ? 'sel' : ''}" data-ac="${i.id}" data-durum="${i.durum}" ${guncelMi(i) ? 'draggable="true"' : ''}>
-    <div class="r">${kimlik(i)}<h3><button class="ad" data-ac="${i.id}">${esc(isAdi(i))}</button><span class="alt-ad"><em title="${esc(i.arac)}">${esc(i.hesapAd)}</em>${kalem(i)}${kapaliMi(i) ? '' : `<button class="kalem" data-iptal="${i.id}" title="Görevi iptal et" aria-label="${esc(i.ad)}: görevi iptal et">⊘</button>`}${sessizSimgesi(i)}${ertelemeSimgesi(i)}${arsivSimgesi(i)}<button class="kalem sil" data-sil="${i.id}" title="Kartı sil" aria-label="${esc(i.ad)}: kartı sil"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5h10M6.5 4V2.8h3V4M4.5 4.5l.6 8.7h5.8l.6-8.7M6.8 7v4M9.2 7v4"/></svg></button>${hakemEtiketi(i)}${isRozeti(i)}</span></h3>
+    <div class="r">${kimlik(i)}<h3><button class="ad" data-ac="${i.id}">${esc(isAdi(i))}</button><span class="alt-ad"><em title="${esc(i.arac)}">${esc(i.hesapAd)}</em>${kalem(i)}${kapaliMi(i) ? '' : `<button class="kalem" data-iptal="${i.id}" title="Görevi iptal et" aria-label="${esc(i.ad)}: görevi iptal et">⊘</button>`}${sessizSimgesi(i)}${ertelemeSimgesi(i)}${hakemSimgesi(i)}${arsivSimgesi(i)}<button class="kalem sil" data-sil="${i.id}" title="Kartı sil" aria-label="${esc(i.ad)}: kartı sil"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5h10M6.5 4V2.8h3V4M4.5 4.5l.6 8.7h5.8l.6-8.7M6.8 7v4M9.2 7v4"/></svg></button>${hakemEtiketi(i)}${isRozeti(i)}</span></h3>
       <input type="checkbox" class="k" data-sec="${i.id}" ${sec ? 'checked' : ''} aria-label="${esc(i.ad)} işini seç"></div>
     <p class="m">${esc(i.durum === 'calisiyor' && i.sonArac ? i.sonArac : i.ozet)}</p>
     ${bekliyorMu(i) ? '' /* soru rahat okunsun; ilerleme konuşma panelinde görünür */ : `<div class="r p">${cubuk(y, i.id)}<b>%${y}</b></div><div class="r alt-sat">${kaynakRozeti(i)}<div class="s">${altSatir(i)}</div><button class="akb" data-akis="${i.id}">Yapılan işler</button></div>`}
@@ -724,7 +726,7 @@ function grupHtml(g, l) {
   const son = iletiler.at(-1);
   const tur = g.hakemli ? 'Hakemli iş' : 'Rençberbaşı';
   const hepsiBitti = u.every((i) => kapaliMi(i));
-  const grupHakemDugmesi = g.hakemli ? '' : `${g.hakem ? `<button data-denetim-grup="${g.id}" title="Grup hakemiyle rençberlerin yazışmasını aç">Grup denetimi</button>` : ''}${g.hakem && hepsiBitti && !['denetliyor', 'soruyor', 'duzeltiyor'].includes(g.hakem.durum) ? `<button data-denetle-grup="${g.id}">Şimdi denetle</button>` : ''}<button data-hakem-grup="${g.id}" title="Bütün parçalar bitince işin tamamını denetleyen rençber">${g.hakem ? 'Grup hakemi' : 'Grup hakemi ata'}</button>`;
+  const grupHakemDugmesi = g.hakemli ? '' : `${g.hakem ? `<button data-denetim-grup="${g.id}" title="Grup hakemiyle rençberlerin yazışmasını aç">Grup denetimi</button>` : ''}${g.hakem && hepsiBitti && !['denetliyor', 'soruyor', 'duzeltiyor'].includes(g.hakem.durum) ? `<button data-denetle-grup="${g.id}">Şimdi denetle</button>` : ''}<button data-hakem-grup="${g.id}" title="Bütün parçalar bitince işin tamamını denetleyen rençber">${g.hakem ? 'Grup hakemi ayarı' : 'Grup hakemi ata'}</button>`;
   const grupHakemCipi = g.hakem ? `<span class="hk-c ${['sinir', 'hata'].includes(g.hakem.durum) ? 'kotu' : ''}">Grup: ${hakemDurumu(g.hakem)}</span>` : '';
   const yazismaDugmesi = denetlenen.map((i) => `<button data-denetim="${i.id}" title="Hakemle rençberin yazışmasını aç">Denetim yazışması${denetlenen.length > 1 ? ': ' + esc(i.ad) : ''}</button>`).join('');
   const istek = g.istekler || [];
@@ -874,6 +876,8 @@ function hakemAc(id, grupId) {
   $('#hBaslik').textContent = `“${hakemIs.ad}” ${g ? (h ? 'grubunun hakemi' : 'grubuna hakem ata') : h ? 'işinin hakemi' : 'işine hakem ata'}`;
   $('#hAciklama').textContent = g ? 'Grup hakemi, bütün parçalar bitince işin tamamına bakar: parçalar birlikte isteğini karşılıyor mu, aralarında çelişki ya da boşluk var mı? Her ciddi hatayı sorumlu rençbere gönderir, hepsi düzeltince yeniden bakar.' : 'Hakem ayrı bir rençberdir. İşi yapmaz; rençber “bitti” deyince sonucu kendisi kontrol eder, puanlar ve ciddi hataları düzeltmesi için rençbere gönderir. Farklı araç ya da model seçmek hataları daha iyi yakalar.';
   $('#hHesap').innerHTML = secenekler(Object.fromEntries(l.map((x) => [x.id, aracHesap(x.arac, x.ad)])), h?.hesap || onerilen?.id);
+  $('#hHesap').disabled = !!h; // hakem değiştirmek için önce kaldırılır
+  $('#hHesap').title = h ? 'Başka hakem için önce bu hakemi kaldır' : '';
   $('#hCaba').innerHTML = secenekler(CABA_AD, h?.caba);
   $('#hTur').innerHTML = [1, 2, 3, 4, 5].map((n) => `<option ${n === (h?.enCok || 3) ? 'selected' : ''}>${n}</option>`).join('');
   $('#hForm').not.value = h?.not || '';
@@ -1042,6 +1046,7 @@ function hepsiniCiz() {
 }
 
 const SIMGE = {
+  pin: 'M6 2.500h4M6.500 2.500v4L4.500 9h7l-2-2.500v-4M8 9v4.500',
   yazisma: 'M2.500 3h8v6h-5l-3 2.500zM12 6h1.500v7.500L11 11.500H6.500V11',
   hakem: 'M8 2.500v11M4.500 13.500h7M3 4.500h10M3 4.500 1.500 9a1.800 1.800 0 0 0 3 0zM13 4.500 11.500 9a1.800 1.800 0 0 0 3 0z',
   bol: 'M8 13.5V9M8 9 3.5 5.5M8 9l4.5-3.5M3.5 8.5v-3h3M12.5 8.5v-3h-3',
@@ -1067,9 +1072,61 @@ function tamEkranYap(ac) {
   tamEkran = ac;
   try { localStorage.setItem('tamEkran', ac ? '1' : '0'); } catch {}
   $('#detay').classList.toggle('tam', ac);
+  panelYerlestir();
   dene(detayCiz);
 }
 $('#detay').classList.toggle('tam', tamEkran);
+
+// Panelin genişliği ve sabitliği; seçimler cihaza özel. Sabitken sayfa (üst satır, kartlar, alt satır) kalan alana dizilir.
+const PANEL_EN = 640, PANEL_AZ = 380, SAYFA_AZ = 420;
+let panelEn = PANEL_EN;
+let pinli = false;
+try { panelEn = +localStorage.getItem('panelEn') || PANEL_EN; pinli = localStorage.getItem('panelPin') === '1'; } catch {}
+const sabitMi = () => pinli && !tamEkran && innerWidth >= 1000;
+const panelEnCok = () => Math.max(PANEL_AZ, innerWidth - (sabitMi() ? SAYFA_AZ : 40));
+function panelYerlestir() {
+  const en = Math.round(Math.min(panelEnCok(), Math.max(PANEL_AZ, panelEn)));
+  const sabit = sabitMi() && !!acikIs;
+  const alanlar = sabit === document.body.classList.contains('sabit') ? [] : [$('#isler'), $('#alt')].map((a) => [a, kartYerleri(a)]);
+  document.documentElement.style.setProperty('--panel-en', en + 'px');
+  document.body.classList.toggle('sabit', sabit);
+  const t = $('#dTut');
+  t.ariaValueNow = en;
+  t.ariaValueMin = PANEL_AZ;
+  t.ariaValueMax = Math.round(panelEnCok());
+  for (const [a, yerler] of alanlar) kartlariKaydir(a, yerler);
+  gruplariDoldur();
+}
+function panelEnYap(en) {
+  panelEn = Math.min(panelEnCok(), Math.max(PANEL_AZ, en));
+  panelYerlestir();
+}
+const panelEnKaydet = () => { try { localStorage.setItem('panelEn', Math.round(panelEn)); } catch {} };
+$('#dTut').addEventListener('pointerdown', (o) => {
+  if (o.button) return;
+  o.preventDefault();
+  const t = o.currentTarget;
+  const kayma = $('#detay').getBoundingClientRect().left - o.clientX;
+  t.setPointerCapture(o.pointerId);
+  document.body.classList.add('boyutlaniyor');
+  const cek = (e) => panelEnYap(document.documentElement.clientWidth - e.clientX - kayma); // kaydırma çubuğu hariç
+  const birak = () => {
+    t.removeEventListener('pointermove', cek);
+    document.body.classList.remove('boyutlaniyor');
+    panelEnKaydet();
+  };
+  t.addEventListener('pointermove', cek);
+  t.addEventListener('lostpointercapture', birak, { once: true });
+});
+$('#dTut').addEventListener('dblclick', () => { panelEnYap(PANEL_EN); panelEnKaydet(); });
+$('#dTut').addEventListener('keydown', (o) => {
+  const y = { ArrowLeft: 40, ArrowRight: -40 }[o.key];
+  if (!y) return;
+  o.preventDefault();
+  panelEnYap($('#detay').offsetWidth + y);
+  panelEnKaydet();
+});
+addEventListener('resize', panelYerlestir);
 
 // Üst satırdaki tek menü
 const menuYazisi = (simgeAdi, ad, ek = '') => `${simge(simgeAdi)}<span>${ad}</span>${ek && `<small>${ek}</small>`}`;
@@ -1122,7 +1179,7 @@ async function detayCiz() {
   const y = isYuzdesi(i);
   ciz(
     $('#dUst'),
-    `<div class="r">${kimlik(i)}<h3><span class="d-ad" title="${esc(isAdi(i))}">${esc(isAdi(i))}</span><span class="alt-ad"><em>${esc(aracHesap(i.arac, i.hesapAd))}${i.sonModel ? ' · ' + esc(modelAdi(i.sonModel)) : ''}${i.maliyet ? ` · ${i.maliyet.toLocaleString('tr-TR', { maximumSignificantDigits: 2 })} $` : ''}${grupBul(i.grup) ? ' · ' + esc(grupBul(i.grup).ad) : ''}</em>${orkMu(i) ? '' : kalem(i)}</span>${i.karakter ? `<small class="d-kar">${esc(i.karakter)}</small>` : ''}</h3><span class="d-pencere"><button id="dTam" title="${tamEkran ? 'Küçült' : 'Tam ekran'}" aria-label="Tam ekran" aria-pressed="${tamEkran}">${simge(tamEkran ? 'kucult' : 'buyut')}</button><button id="dKapat" title="Kapat" aria-label="Kapat">${simge('kapat')}</button></span></div>
+    `<div class="r">${kimlik(i)}<h3><span class="d-ad" title="${esc(isAdi(i))}">${esc(isAdi(i))}</span><span class="alt-ad"><em>${esc(aracHesap(i.arac, i.hesapAd))}${i.sonModel ? ' · ' + esc(modelAdi(i.sonModel)) : ''}${i.maliyet ? ` · ${i.maliyet.toLocaleString('tr-TR', { maximumSignificantDigits: 2 })} $` : ''}${grupBul(i.grup) ? ' · ' + esc(grupBul(i.grup).ad) : ''}</em>${orkMu(i) ? '' : kalem(i)}</span>${i.karakter ? `<small class="d-kar">${esc(i.karakter)}</small>` : ''}</h3><span class="d-pencere"><button id="dPin" title="${pinli ? 'Sabitlemeyi kaldır' : 'Paneli sabitle'}" aria-label="Paneli sabitle" aria-pressed="${pinli}">${simge('pin')}</button><button id="dTam" title="${tamEkran ? 'Küçült' : 'Tam ekran'}" aria-label="Tam ekran" aria-pressed="${tamEkran}">${simge(tamEkran ? 'kucult' : 'buyut')}</button><button id="dKapat" title="Kapat" aria-label="Kapat">${simge('kapat')}</button></span></div>
      <div class="r p">${isRozeti(i)}${hakemEtiketi(i)}${kaynakRozeti(i)}<div class="s">${i.hakem ? `${hakemDurumu(i.hakem)} · ` : ''}${altSatir(i)}</div>${cubuk(y, 'd-' + i.id)}<b>%${y}</b></div>
      ${i.adimlar.length ? `<details><summary>Adımlar</summary><ol>${i.adimlar.map((a) => `<li class="${a.bitti ? 'ok' : ''}">${a.bitti ? '✓' : '○'} ${esc(a.ad)}</li>`).join('')}</ol></details>` : ''}`
   );
@@ -1136,12 +1193,13 @@ async function detayCiz() {
   ciz(
     $('#dArac'),
     arac('Yapılan işler', 'liste', `data-akis="${i.id}"`) +
+      (hakemGrubuBul(i) ? arac('Hakem ayarı', 'hakem', `data-hakem-grup="${hakemGrubuBul(i).id}"`) : hakemIsi(i) ? arac('Hakem ayarı', 'hakem', `data-hakem="${i.hakemlik}"`) : '') +
       (hakemGrubuBul(i) ? arac('Denetim yazışması', 'yazisma', `data-denetim-grup="${hakemGrubuBul(i).id}"`) : '') +
       (i.hakem || hakemIsi(i) ? arac('Denetim yazışması', 'yazisma', `data-denetim="${i.hakem ? i.id : i.hakemlik}"`) : '') +
       (i.telefon?.url
         ? `<a href="${esc(i.telefon.url)}" target="_blank" rel="noopener noreferrer">${simge('dis')}<span>claude.ai</span></a>` + arac('Panele al', 'telefon', `data-telefon="${i.id}"`)
         : surer || i.uzak || i.hakemlik || i.model !== 'claude' ? '' : arac('Telefonda aç', 'telefon', `data-telefon="${i.id}" data-tac="1"`, 'title="İş claude.ai/code ve mobil uygulamada görünür, oradan devam edebilirsin"')) +
-      (orkMu(i) || i.hakemlik || i.uzak || i.arsiv ? '' : arac(i.hakem ? 'Hakem' : 'Hakem ata', 'hakem', `data-hakem="${i.id}"`, 'title="İşi denetleyecek ayrı bir rençber"') + (i.hakem && !surer && i.hakem.durum !== 'denetliyor' ? arac('Şimdi denetle', 'tamam', `data-denetle="${i.id}"`) : '')) +
+      (orkMu(i) || i.hakemlik || i.uzak || i.arsiv ? '' : arac('Hakem ata', 'hakem', `data-hakem="${i.id}"`, i.hakem ? 'disabled title="Hakem atanmış"' : 'title="İşi denetleyecek ayrı bir rençber"') + (i.hakem && !surer && i.hakem.durum !== 'denetliyor' ? arac('Şimdi denetle', 'tamam', `data-denetle="${i.id}"`) : '')) +
       (!orkMu(i) && !i.hakemlik && !i.grup && !i.telefon && !i.arsiv && !surer ? arac('Böl', 'bol', `data-bol="${i.id}"`, 'title="İşi birden çok rençbere böl"') : '') +
       (surer ? arac('Durdur', 'dur', `data-durdur="${i.id}"`) : !kapaliMi(i) && !orkMu(i) ? arac('Bitti', 'tamam', `data-bitir="${i.id}"`, 'title="Bitti olarak işaretle"') : '') +
       (kapaliMi(i) || orkMu(i) ? '' : arac('İptal et', 'iptal', `data-iptal="${i.id}"`)) +
@@ -1297,29 +1355,31 @@ function yapilanEkle(kutu, l) {
   }
 }
 
-// Açık panelden başka işe geçerken eski içerik altta kalır, yenisi sağdan üstüne kayar.
-function panelGecisi() {
-  const d = $('#detay');
-  document.querySelector('[data-eski]')?.remove();
-  if (!hareketVar()) return;
-  const eski = d.cloneNode(true);
-  eski.inert = true;
-  eski.ariaHidden = 'true';
-  d.after(eski); // sonra gelir: kimlikle aramalar asıl paneli bulur
-  eski.querySelector('#dMesaj').scrollTop = $('#dMesaj').scrollTop;
-  eski.querySelector('#dMetin').value = $('#dMetin').value;
-  Object.assign(eski.style, { zIndex: 2, transform: 'none' });
-  eski.dataset.eski = '';
-  oyna(d, { xPercent: 100 }, { xPercent: 0, duration: 0.38, ease: 'power3.out', clearProps: '', onComplete: () => eski.remove() });
-}
+// Panel açıkken başka işe geçilince önce eskisi kapanır, sonra yenisi açılır. Kapanırken yapılan yeni seçim sonuncusudur.
+let gecisteki = null; // { id }: eski panel kapanıyor
 function isAc(id) {
+  if (gecisteki) return void (gecisteki.id = id);
+  const d = $('#detay');
+  if (!id || !acikIs || id === acikIs || d.hidden || d.inert) return isAcSimdi(id);
+  gecisteki = { id };
+  oyna(d, {}, {
+    xPercent: 100, duration: 0.2, ease: 'power2.in', clearProps: '',
+    onComplete: () => {
+      const { id: sonraki } = gecisteki;
+      gecisteki = null;
+      d.hidden = d.inert = true;
+      isAcSimdi(sonraki);
+    },
+  });
+}
+function isAcSimdi(id) {
   if (id !== acikIs && dikte && !dikte.anahtar) dikteBitir(); // başka işin kutusuna yazılmasın
   if (id && id === acikIs && EKRAN.konusma.son !== null) return; // zaten açık
-  if (id && acikIs && id !== acikIs && !$('#detay').hidden) panelGecisi();
   bakildi(acikIs); // kapanan konuşmaya az önce bakılıyordu
   bakildi(id);
   acikIs = id;
   acikSurum = -1;
+  panelYerlestir();
   if (id) { // kapanırken içerik, ekran kayıp gidene kadar kalır
     ekraniBosalt(EKRAN.konusma);
     $('#dMetin').value = taslak['d-' + id] || '';
@@ -1342,7 +1402,6 @@ const ekTaslak = () => Object.fromEntries(Object.entries(ekli).map(([k, l]) => [
 const formAnahtari = (f) => (f?.dataset.form ? 'k-' + f.dataset.form : f?.id === 'toplu' ? 'toplu' : f?.id === 'yForm' ? 'yeni' : f?.id === 'dForm' && acikIs ? 'd-' + acikIs : null);
 function ekleriCiz() {
   for (const y of document.querySelectorAll('[data-ekler]')) {
-    if (y.closest('[data-eski]')) continue;
     const k = y.dataset.ekler === 'd' ? 'd-' + acikIs : y.dataset.ekler;
     const html = (ekli[k] || []).map((e, n) => `<span class="ek ${e.hata ? 'hatali' : ''}" title="${esc(e.hata || e.ad)}">${e.tur === 'image' ? `<img src="${e.url || '/api/ek?id=' + esc(e.id)}" alt="">` : ''}<span>${esc(e.ad)}</span><i>${e.hata ? 'yüklenemedi' : e.id ? boyYaz(e.boy) : '%' + e.yuzde}</i><button type="button" data-ek-sil="${esc(k)}" data-n="${n}" aria-label="${esc(e.ad)} dosyasını kaldır">✕</button></span>`).join('');
     if (y.dataset.html !== html) y.innerHTML = y.dataset.html = html;
@@ -1760,6 +1819,12 @@ document.addEventListener('click', (o) => {
   if (h.id === 'gecmis') { gecmisAcik = !gecmisAcik; return hepsiniCiz(); }
   if (h.id === 'dKapat') return isAc(null);
   if (h.id === 'dTam') return tamEkranYap(!tamEkran);
+  if (h.id === 'dPin') {
+    pinli = !pinli;
+    try { localStorage.setItem('panelPin', pinli ? '1' : '0'); } catch {}
+    panelYerlestir();
+    return dene(detayCiz);
+  }
   if (d.akis) return akisAc(d.akis);
   if (d.telefon) {
     const dg = h.closest('button');
@@ -1786,7 +1851,7 @@ document.addEventListener('click', (o) => {
   if (String(getSelection())) return;
   if (k) return isAc(k.dataset.ac);
   // Panelin dışında boş bir yere tıklamak onu kapatır; alttaki komut alanı kapatmaz.
-  if (acikIs && h.isConnected && !h.closest('#detay, footer, dialog, button, a, .hab, .swal2-container, #bildirim, #kopuk')) isAc(null);
+  if (acikIs && !sabitMi() && h.isConnected && !h.closest('#detay, footer, dialog, button, a, .hab, .swal2-container, #bildirim, #kopuk')) isAc(null);
 });
 
 // ---------- sürükle bırak ----------
