@@ -2,7 +2,7 @@
 
 Birden çok yapay zekâ ajanını tek ekrandan başlat, izle ve yönet.
 
-*A self-hosted control panel for running and supervising many Claude Code and Codex agents from one screen. The interface and documentation are in Turkish.*
+*A self-hosted control panel for running and supervising many Claude Code, Codex and API-based (OpenRouter etc.) agents from one screen. The interface and documentation are in Turkish.*
 
 ![Ana ekran](docs/ekranlar/ana-ekran.png)
 
@@ -66,6 +66,15 @@ Sonra <http://localhost:4780> adresini aç.
 
 Codex de izin sormadan çalışır (`--yolo`). Claude'a tanıttığın MCP bağlantılarını görmez; onları `codex mcp add` ile ayrıca eklersin. Kâhya her zaman Claude hesabında çalışır; “Codex yapsın” dersen işi Codex'e verir. Codex işi telefonda claude.ai üzerinden açılamaz.
 
+### API ile çalışan rençberler
+
+**Ayarlar › API bağlantıları** ekranından OpenRouter ya da OpenAI uyumlu (Chat Completions) başka bir API eklenir. HarMan bu API ile doğrudan konuşur; işi Claude Code ya da Codex yürütmez. Rençber komut çalıştırır, dosya okur ve yazar, kartı ve arkadaşlarını Claude'daki gibi kullanır. Modelin araç çağırabilmesi gerekir; **Bağlantıyı dene** bunu da denetler.
+
+- Kullandıkça ücretlidir. API maliyeti bildiriyorsa (OpenRouter bildirir) işin toplamı konuşma başlığında görünür.
+- Anahtar `~/.harman/api-baglantilar.json` dosyasında (`600`) durur; ekrana, günlüğe ve süreç listesine yazılmaz. Rençberler izinsiz çalıştığı için o dosyayı okuyabilir: harcama sınırı olan ayrı bir anahtar kullan.
+- İşin içeriği ve klasörlerindeki `AGENTS.md` / `CLAUDE.md` dosyaları API'ye gönderilir.
+- Bir turda en çok 200 adım atılır. Uzayan konuşma kendiliğinden özetlenir.
+
 ### Telefondan ve başka bilgisayardan
 
 Panel yalnız kendi makinesinden açılır. Başka cihazlar için önüne HTTPS veren bir aracı koy. [Tailscale](https://tailscale.com) ile:
@@ -88,7 +97,7 @@ Proje erken aşamadadır.
 | macOS | Denenmedi |
 | Windows (doğrudan) | Panel denenmedi; uzak makine programı çalıştı |
 | Codex | Panelin çalıştığı makinede çalışır; uzak makinede henüz desteklenmiyor |
-| Z.ai, OpenRouter | Ekranda görünür, **henüz çalışmaz** |
+| API (OpenRouter ve OpenAI uyumlu diğerleri) | Yeni; görsel dosya okuyamaz, uzak makinede desteklenmiyor |
 | Birden çok uzak makine | Desteklenmiyor |
 | Kullanıcıların işlerini ayırma | Desteklenmiyor; giren herkes bütün işleri görür |
 

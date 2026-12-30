@@ -217,6 +217,12 @@ html[data-tema=koyu] .k-hafta{--kr:#27bfa9}html[data-tema=koyu] .k-uyari.k-uyari
 div.swal2-popup.sw{background:var(--z-fff)}
 .c.att:not(.bekle1,.bekle2) .kim small{color:#8a3a1c}.c-turn.bekle2 .kim small{color:#571f0a}
 html[data-tema=koyu] textarea{background-color:var(--z-fff)}html[data-tema=koyu] dialog{background:#1d1b21}html[data-tema=koyu] .c.att :is(em,.s,.kalem){color:#dcd8d0}html[data-tema=koyu] .c.att .kim small{color:#ffd0b8}html[data-tema=koyu] .c.bekle2 .kim small{color:#ffe9df}html[data-tema=koyu] .c.bekle2 :is(em,.kalem,.akb.ikon){color:#f2efe9}
+/* API bağlantıları */
+#ayarPen h3{font-size:16px;margin:18px 0 0}#apiListe{display:grid;gap:8px;margin-bottom:8px}.ab{display:flex;align-items:center;gap:10px;padding:9px 12px;border:1px solid var(--k-c5c3bb);border-radius:10px}.ab .lg,#yHesap .lg{flex:none}.ab .lg{width:32px;height:32px;border-radius:8px}.ab .lg svg{width:20px;height:20px}.ab span:nth-child(2){flex:1;min-width:0;overflow-wrap:anywhere}.ab small{display:block;color:var(--y-6b6a65)}
+#apiPen{width:min(680px,calc(100% - 24px))}#apiPen .er-s{margin:10px 0 14px}#apiPen .al .in{width:100%}#apiSecili{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}#apiSecili span{display:flex;align-items:center;gap:4px;border:1px solid var(--k-c5c3bb);border-radius:8px;padding:3px 4px 3px 9px;font-size:13.5px;max-width:100%}#apiSecili .ana{border-color:var(--k-2a78d6)}#apiSecili button{all:unset;cursor:pointer;padding:4px;overflow-wrap:anywhere}#apiSecili button:focus-visible{outline:2px solid var(--k-2a78d6);border-radius:4px}#apiSecili small{color:var(--y-6b6a65)}
+#apiModeller{max-height:250px;overflow:auto;margin-top:8px}#apiModeller:not(:empty){border:1px solid var(--k-e6e5df);border-radius:10px}#apiModeller label{display:flex;align-items:center;gap:9px;padding:8px 11px;cursor:pointer;font-size:14px}#apiModeller label+label{border-top:1px solid var(--k-e6e5df)}#apiModeller span{flex:1;min-width:0;overflow-wrap:anywhere}#apiModeller small{color:var(--y-6b6a65);display:block}#apiModeller p{padding:9px 11px;color:var(--y-6b6a65);font-size:13.5px}#apiModeller em{font-style:normal;font-size:12.5px;color:var(--y-4a4945);text-align:right;white-space:nowrap}
+#apiDurum{min-height:20px;font-size:13.5px;margin-bottom:8px}#apiDurum.hata{color:var(--y-a84e2c)}#apiSil{margin-right:auto}button.hs{font:inherit;color:inherit;text-align:left;background:none;border-style:dashed}
+@media(max-width:600px){#apiPen .son{flex-wrap:wrap}#apiPen .son button{min-height:42px;flex:1 1 40%}#apiPen .p-e{flex-wrap:wrap}#apiPen .p-e>*{flex:1 1 100%}}
 </style>
 </head>
 <body>
@@ -262,12 +268,31 @@ html[data-tema=koyu] textarea{background-color:var(--z-fff)}html[data-tema=koyu]
 
 <dialog id="ayarPen"><form id="pForm">
   <h2>Ayarlar</h2>
-  <p class="b-ac">Ertelenen işlerin ne zaman döneceğini belirler.</p>
+  <h3>API bağlantıları</h3>
+  <p class="b-ac">OpenRouter ya da başka bir API ile çalışan rençberler. Kullandıkça ücretlidir, aboneliğinden düşmez.</p>
+  <div id="apiListe"></div>
+  <button type="button" id="apiEkle">+ Bağlantı ekle</button>
+  <h3>Ertelenen işler</h3>
+  <p class="b-ac">Ertelediğin işlerin ne zaman döneceğini belirler.</p>
   <label class="al"><span>Dönüş saati</span><input class="in" type="time" name="donusSaati" required></label>
   <fieldset><legend>İş günleri</legend><div id="pGun"></div></fieldset>
   <label class="p-k"><input type="checkbox" class="k" name="resmiTatil"><span>Sabit resmî tatilleri atla<small>1 Ocak, 23 Nisan, 1 Mayıs, 19 Mayıs, 15 Temmuz, 30 Ağustos, 29 Ekim</small></span></label>
   <fieldset><legend>Ek tatil günleri</legend><ul id="pTatil"></ul><div class="p-e"><input class="in" type="date" id="pYeni" aria-label="Tatil günü"><button type="button" id="pEkle">Ekle</button></div></fieldset>
   <div class="r son"><small id="pSurum"></small><button type="button" id="pIptal">Vazgeç</button><button class="pri">Kaydet</button></div>
+</form></dialog>
+
+<dialog id="apiPen"><form id="apiForm" autocomplete="off">
+  <h2 id="apiBaslik"></h2>
+  <div id="apiTur" class="er-s"><label><input type="radio" name="tur" value="openrouter" checked><span>OpenRouter</span><small>Yüzlerce model, tek anahtar</small></label><label><input type="radio" name="tur" value="baska"><span>Başka API</span><small>OpenAI uyumlu (Chat Completions)</small></label></div>
+  <label class="al"><span>Ad</span><input class="in" name="ad" maxlength="40" required></label>
+  <label class="al" id="apiAdres"><span>Adres</span><input class="in" name="adres" type="url" required placeholder="https://api.ornek.com/v1" spellcheck="false"></label>
+  <label class="al"><span>API anahtarı</span><input class="in" name="anahtar" type="password" autocomplete="new-password" maxlength="500" spellcheck="false"></label>
+  <p class="b-ac">Anahtar bu sunucuda, yalnız paneli çalıştıran kullanıcının okuyabildiği bir dosyada durur ve ekranda bir daha görünmez. Rençberler o dosyaya erişebilir; harcama sınırı olan ayrı bir anahtar kullan. İşin içeriği ve talimat dosyaların bu API’ye gider.</p>
+  <fieldset><legend>Modeller</legend><div id="apiSecili"></div>
+    <div class="p-e"><button type="button" id="apiGetir">Modelleri getir</button><input class="in" id="apiAra" type="search" placeholder="Model ara ya da kimliğini yaz" aria-label="Model ara" spellcheck="false"></div>
+    <div id="apiModeller" role="group" aria-label="Model listesi"></div></fieldset>
+  <p id="apiDurum" role="status"></p>
+  <div class="r son"><button type="button" id="apiSil">Sil</button><button type="button" id="apiDene">Bağlantıyı dene</button><button type="button" id="apiIptal">Vazgeç</button><button class="pri">Kaydet</button></div>
 </form></dialog>
 
 <dialog id="akis" aria-label="Yapılan işler"><div id="aUst"></div><div id="aListe"></div><div id="aSimdi"></div></dialog>
