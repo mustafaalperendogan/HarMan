@@ -21,17 +21,18 @@ else {
     // Hakem: ilk bakışta ciddi hata bulur, sonraki turda geçirir; notta İNATÇI varsa hep hata bulur.
     if (a.some((x) => x.includes('PANEL_HAKEM'))) {
       const inatci = path.join(ev, 'inatci');
-      const ilk = istem.startsWith('Aşağıdaki işi denetle');
+      const ilk = istem.startsWith('Aşağıdaki işi denetle') || istem.includes('İşin BÜTÜNÜNÜ denetle');
+      const kime = /bulguda kime alanına[^:]*: .*?, ([^,(]+) \(/.exec(istem)?.[1]; // ikinci parçanın ajanı
       if (ilk) fs.rmSync(inatci, { force: true });
       if (istem.includes('İNATÇI')) fs.writeFileSync(inatci, '');
       if (istem.includes('KARARSIZ')) return yaz({ type: 'turn.completed', usage: {} });
       const hata = ilk || fs.existsSync(inatci);
       if (ilk && istem.includes('VERİSOR')) {
-        yaz({ type: 'item.completed', item: { id: 's1', type: 'mcp_tool_call', server: 'panel', tool: 'hakem_sor', arguments: { sorular: ['Kaynak satırı ver'] }, result: { content: [], isError: false }, status: 'completed' } });
+        yaz({ type: 'item.completed', item: { id: 's1', type: 'mcp_tool_call', server: 'panel', tool: 'hakem_sor', arguments: { sorular: ['Kaynak satırı ver'], kime }, result: { content: [], isError: false }, status: 'completed' } });
         return yaz({ type: 'turn.completed', usage: {} });
       }
       setTimeout(() => {
-        yaz({ type: 'item.completed', item: { id: 'k1', type: 'mcp_tool_call', server: 'panel', tool: 'hakem_karari', arguments: { puan: hata ? 9 : 9.5, ozet: 'Baktım', bulgular: hata ? [{ onem: 'ciddi', sorun: 'Toplam yanlış', kanit: '2+2=5 yazıyor', oneri: '4 yaz' }] : [] }, result: { content: [], isError: false }, status: 'completed' } });
+        yaz({ type: 'item.completed', item: { id: 'k1', type: 'mcp_tool_call', server: 'panel', tool: 'hakem_karari', arguments: { puan: hata ? 9 : 9.5, ozet: 'Baktım', bulgular: hata ? [{ kime, onem: 'ciddi', sorun: 'Toplam yanlış', kanit: '2+2=5 yazıyor', oneri: '4 yaz' }] : [] }, result: { content: [], isError: false }, status: 'completed' } });
         yaz({ type: 'turn.completed', usage: {} });
       }, istem.includes('BEKLET') ? 2500 : 0);
       return;
