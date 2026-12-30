@@ -21,8 +21,8 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;background:url(/arkapl
 *{box-sizing:border-box;margin:0}
 [hidden]{display:none!important}
 body{font:15px/1.45 system-ui,"Segoe UI",sans-serif;color:var(--y-0b0b0b);padding:10px 36px 130px}
-header{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}header button{font-size:13px;padding:5px 11px;border-radius:7px}header .b{font-size:12px;padding:2px 9px}#cikis{border-color:transparent;background:none;font-weight:400;color:var(--y-4a4945);padding:5px 8px}#cikis:hover{color:var(--y-0b0b0b);background:var(--z-eae8e1)}
-h1{font-size:16px;margin-right:6px}#ara{max-width:400px;margin-right:auto;padding:4px 11px;font-size:13px}
+header{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}header button{font-size:13px;padding:5px 11px;border-radius:7px}header .b{font-size:12px;padding:2px 9px}
+.gizli{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}#ara{max-width:400px;margin-right:auto;padding:4px 11px;font-size:13px}
 h2{font-size:16px;margin:0 0 12px}h2 span{color:var(--y-6b6a65);font-weight:400}
 #sayilar{display:flex;flex-wrap:wrap;gap:6px}#secim{display:flex;flex-wrap:wrap;align-items:center;gap:8px}#secim:empty{display:none}header:has(#secim:not(:empty)) #sayilar{display:none}#secim .tsil:not(:disabled){color:var(--y-b3261e);border-color:#d8655b}
 .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(380px,100%),1fr));gap:16px;margin-bottom:28px}
@@ -40,7 +40,6 @@ h3 em{display:block;font-style:normal;font-weight:400;font-size:13px;color:var(-
 .ad{all:unset;cursor:pointer}.ad:focus-visible{outline:2px solid var(--k-2a78d6);outline-offset:2px;border-radius:3px}
 .lg{width:38px;height:38px;border-radius:9px;display:grid;place-items:center;flex:none}.lg svg{width:24px;height:24px;display:block}
 .lg{position:relative}.lg .yilan{position:absolute;inset:-5px;width:auto;height:auto;overflow:visible}.yilan rect{fill:none;stroke:#d97757;stroke-width:3;stroke-linecap:round;stroke-dasharray:30 70;animation:yilan 1800ms linear infinite}@keyframes yilan{to{stroke-dashoffset:-100}}
-#zil,#gorunum,#tema{padding:6px 8px;line-height:0}#zil svg,#gorunum svg,#tema svg{pointer-events:none;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}#zil[aria-pressed=true]{background:var(--z-e4eefb);border-color:var(--k-2a78d6);color:var(--y-1c5cab)}
 .kim{display:flex;flex-direction:column;align-items:center;gap:5px;flex:none;width:72px}.kim small{font:600 13px/1 "Baloo 2","Segoe Print",system-ui,sans-serif;color:var(--y-a84e2c);text-align:center}
 .k{width:18px;height:18px;flex:none;accent-color:#2a78d6;cursor:pointer}
 .b{font-size:13px;font-weight:600;padding:3px 10px;border-radius:20px;white-space:nowrap}.b i{font-style:normal;margin-right:6px}
@@ -156,10 +155,14 @@ div.swal2-container{z-index:20}div.swal2-popup.sw{width:min(460px,calc(100vw - 2
 .sw .swal2-input{width:100%;height:auto;margin:14px 0 0;padding:10px 13px;font:inherit;font-size:16px;border:1px solid var(--k-c5c3bb);border-radius:8px;box-shadow:none;background:var(--z-fff)}.sw .swal2-input:focus{border-color:var(--k-2a78d6);box-shadow:0 0 0 1px var(--g-2a78d6)}.sw .swal2-validation-message{margin:10px 0 0;border-radius:8px;font-size:13.5px;background:var(--z-fde7e5);color:var(--y-8f1d16)}
 .sw-l{list-style:none;padding:0;margin:4px 0 0;max-height:34vh;overflow:auto;text-align:left}.sw-l li{padding:7px 10px;border:1px solid var(--k-e6e5df);border-radius:8px;margin-top:6px;background:var(--z-faf9f6)}.sw-l small{display:block;color:var(--y-6b6a65);font-size:12.5px}
 /* Abonelik kullanım sınırları */
-#kota{display:inline-flex;align-items:center;gap:11px;font-variant-numeric:tabular-nums}#kota span{display:inline-flex;align-items:center;gap:5px}#kota i{font-style:normal;font-weight:400;color:var(--y-4a4945)}header #kota{padding:2px 11px 2px 7px;gap:14px}#kota span{gap:7px;text-align:left}#kota em{font-style:normal;font-size:11px;line-height:1.25;display:grid;grid-template-columns:auto auto;gap:0 5px;white-space:nowrap}#kota em i{font-size:11px}#kota .k-ad{align-self:center}
 .halka{width:28px;height:28px;flex:none;transform:rotate(-90deg)}.halka circle{fill:none;stroke:var(--c-e6e8ec);stroke-width:4.5}.halka .d{stroke:var(--kr,var(--c-2a78d6))}.k-hafta{--kr:#0f9d8a}
 .k-uyari.k-uyari{--kr:#c47f00}.k-dolu.k-dolu{--kr:#c8352b}
+#menuPen{position:fixed;inset:auto;margin:0;width:min(300px,calc(100vw - 20px));max-height:calc(100vh - 70px);overflow:auto;padding:8px;border:1px solid var(--k-dddcd6);border-radius:12px;background:var(--z-fff);color:var(--y-0b0b0b);box-shadow:0 8px 28px #0003;font-size:14px}
+#menuPen button{display:flex;align-items:center;gap:11px;width:100%;min-height:40px;padding:7px 10px;border:0;border-radius:8px;background:none;color:inherit;font-weight:500;text-align:left}#menuPen button[hidden]{display:none}#menuPen button:hover{background:var(--z-eeede9)}#menuPen button svg{width:18px;height:18px;flex:none}#menuPen button small{margin-left:auto;font-weight:400;color:var(--y-6b6a65)}#mSurum{display:block;padding:7px 10px 3px;font-size:12px;color:var(--y-6b6a65)}
+#menu{padding:0 9px}#menu svg,#menuPen button svg{pointer-events:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}#menu svg{width:18px;height:18px}
+#kota{display:inline-flex;align-items:center;gap:11px;font-variant-numeric:tabular-nums}#kota span{display:inline-flex;align-items:center;gap:5px}#kota i{font-style:normal;font-weight:400;color:var(--y-4a4945)}header #kota{padding:2px 11px 2px 7px;gap:14px}#kota span{gap:7px;text-align:left}#kota em{font-style:normal;font-size:11px;line-height:1.25;display:grid;grid-template-columns:auto auto;gap:0 5px;white-space:nowrap}#kota em i{font-size:11px}#kota .k-ad{align-self:center}
 #kotaPen{position:fixed;inset:auto;margin:0;width:min(430px,calc(100vw - 20px));max-height:80vh;overflow:auto;padding:16px 18px;border:1px solid var(--k-dddcd6);border-radius:12px;background:var(--z-fff);color:var(--y-0b0b0b);box-shadow:0 8px 28px #0003;font-size:14px}
+header #kota[hidden]{display:none}@media(max-width:1500px){header:has(#secim:not(:empty)) #kota{display:none}} /* seçim düğmeleri tek satıra sığsın */
 #kotaPen section+section{margin-top:14px;padding-top:14px;border-top:1px solid var(--k-e6e5df)}#kotaPen h3{font-size:14px;margin:0;display:flex;justify-content:space-between;gap:10px}#kotaPen h3 small,#kotaPen p{font-weight:400;font-size:12.5px;color:var(--y-6b6a65)}#kotaPen p{margin-top:6px}
 .k-g{display:flex;align-items:center;gap:16px;margin-top:4px}.k-g .halka{width:76px;height:76px;margin-top:8px}.k-g>div{flex:1;min-width:0}
 .ks{margin-top:10px}.ks>div:first-child{display:flex;gap:8px;align-items:baseline;margin-bottom:5px}.ks small{margin-left:auto;white-space:nowrap;font-size:12.5px;color:var(--y-6b6a65)}.ks b{min-width:38px;text-align:right;font-variant-numeric:tabular-nums}.ks .t{height:6px}.ks .t div{background:var(--kr,#2a78d6)}
@@ -167,8 +170,7 @@ div.swal2-container{z-index:20}div.swal2-popup.sw{width:min(460px,calc(100vw - 2
 header button,header #ara{height:34px;padding-top:0;padding-bottom:0}header button{display:inline-flex;align-items:center;justify-content:center}@media(min-width:601px){#sayilar .b{height:34px;display:inline-flex;align-items:center;padding:0 11px;border-radius:7px}}@media(max-width:600px){header button,header #ara{height:38px}}
 #sayilar .b span{white-space:pre}
 @media(min-width:601px) and (max-width:1500px){#sayilar:has(>:nth-child(3)) .b span{display:none}} /* üç ve daha çok rozette yalnız simge ve sayı */
-@media(max-width:1500px){header:has(#secim:not(:empty)) #kota{display:none}} /* seçim düğmeleri tek satıra sığsın */
-@media(max-width:600px){header #kota{gap:10px;padding:3px 9px 3px 6px;max-width:100%}#kota span{gap:5px}#kota em{display:block}#kota em i,.ks .k-uzun{display:none}#kota em b{display:block}.k-g{gap:13px}.k-g .halka{width:68px;height:68px}}
+@media(max-width:600px){header #kota{order:1;flex:0 0 100%;gap:10px;padding:3px 9px 3px 6px;max-width:100%;height:auto;flex-wrap:wrap;justify-content:flex-start}#kota span{gap:5px}#kota em{display:block}#kota em i,.ks .k-uzun{display:none}#kota em b{display:block}.k-g{gap:13px}.k-g .halka{width:68px;height:68px}}
 .c .alt-ad>em{flex-shrink:9999;min-width:20px}.c .alt-ad>.b{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} /* dar kartta rozet seçim kutusuna binmesin */
 .d-kar{display:block;font-size:12.5px;font-weight:400;font-style:italic;color:var(--y-a84e2c);margin-top:1px}
 #ipucu{position:fixed;z-index:10;max-width:min(340px,calc(100% - 16px));width:max-content;background:var(--z-17161a);color:#fff;font-size:13px;line-height:1.4;padding:6px 11px;border-radius:8px;box-shadow:0 4px 16px #0004;overflow-wrap:anywhere;pointer-events:none}
@@ -178,8 +180,8 @@ header button,header #ara{height:34px;padding-top:0;padding-bottom:0}header butt
 @media(max-width:600px){
 #dUst .kay{display:none}#dUst .t{min-width:24px}#dUst .kalem{padding:8px 10px;margin:-8px 0}.d-pencere button{padding:12px;margin:-4px -6px -4px 0}.d-pencere svg{width:20px;height:20px}#dDugme button{min-height:44px;flex:1 1 auto}#dForm button.pri{min-height:44px}.mik,#toplu .mik,.atac,#toplu .atac{padding:13px}.dik .atac{right:3px;top:47px}#dMetin{min-height:94px}.ek{height:36px}.ek button{padding:9px 10px}.yaz:is(.dinler,:has(textarea:focus)) button.pri{min-height:44px;padding:0 18px;right:16px;bottom:15px;font-size:14px}.yaz:not(.olc):is(.dinler,:has(textarea:focus)) textarea{padding-bottom:58px}.dik textarea{padding-right:50px}.dik .mik{right:3px;top:3px}#dUst summary{padding:7px 0}#dUst details{margin-top:0}
 #dAlt{padding-bottom:max(4px,env(safe-area-inset-bottom))}#dModel{flex-wrap:nowrap;gap:10px}#dModel label{flex:1;min-width:0}#dModel select{flex:1;min-width:0;max-width:none;min-height:40px;font-size:14px}#dArac{flex-wrap:nowrap;gap:0;margin:6px -10px 0}#dArac>*{flex:1 1 0;min-width:0;min-height:50px;flex-direction:column;justify-content:center;gap:4px;padding:4px 1px;font-size:11px;line-height:1.15;text-align:center;white-space:normal}#dArac svg{width:20px;height:20px}#dArac .d-sil{margin-left:0}
-#yukle{order:2;flex:0 0 100%}.iki{grid-template-columns:1fr 1fr}.iki>:first-child{grid-column:1/-1}
-body{padding:10px 14px 220px}header{gap:7px;margin-bottom:12px}h1{margin-right:auto}header button{padding:7px 11px}.grup-i{padding:10px}#ara{order:2;flex:0 0 100%;max-width:none}#sayilar{order:3;width:100%;gap:7px}#secim{order:4;width:100%}#secim{gap:6px;font-size:13px}#secim button{padding:7px 8px;font-size:13px}
+.iki{grid-template-columns:1fr 1fr}.iki>:first-child{grid-column:1/-1}
+body{padding:10px 14px 220px}header{gap:7px;margin-bottom:12px}header button{padding:7px 11px}.grup-i{padding:10px}#ara{flex:1 1 0;min-width:0;max-width:none}#sayilar{order:3;width:100%;gap:7px}#secim{order:4;width:100%}#secim{gap:6px;font-size:13px}#secim button{padding:7px 8px;font-size:13px}
 .c{padding:14px}.a{min-height:42px}.a button{min-height:42px;font-size:13.5px}.yaz textarea{height:42px;padding:9px 11px}.a [data-cevap]{min-width:62px}.a [data-cevap]~.yaz{min-width:62px}.a .akb.ikon{padding:13px 9px}.akb{padding:7px 11px}.yaz:not(.olc):is(.kapan,.dinler,:has(textarea:focus)){height:calc(100% - 80px)}.b{font-size:12px;padding:3px 8px}.g{gap:12px;margin-bottom:22px}.c .r:first-child{gap:8px}h3{font-size:15px}
 footer{padding:10px 14px 12px}.f-alt{flex-direction:column;align-items:stretch;gap:8px}#hedefler{overflow-x:auto;scrollbar-width:none}.f{flex:1 0 auto;padding:5px 9px}#toplam>b:first-child,.ts{display:none}.f-ust{gap:8px;align-items:flex-start}#toplam{padding-top:4px}#ork .ok-s{flex-wrap:wrap;gap:3px 8px;width:auto}#ork p{order:8;flex:0 0 100%}#ork button[data-ac]{display:none}#ork button[data-cevap]{order:9;max-width:48%}#bildirim{bottom:205px}
 .in,textarea,select,#toplu input{font-size:16px}
@@ -197,9 +199,18 @@ footer{padding:10px 14px 12px}.f-alt{flex-direction:column;align-items:stretch;g
 @media(max-width:1000px){
 .liste .c{flex-wrap:wrap;gap:4px 0;padding:8px 12px}.liste .c>.r:first-child{flex:1 1 100%;min-width:0}.liste .c .m{flex:1 1 100%;-webkit-line-clamp:1}.liste .c>.p,.liste .c>.alt-sat,.liste .c>.a,.liste .c .kalem{display:none}
 }
+/* Durum etiketi kartın üst kenarına oturur; başlık satırından yer yemez */
+body:not(.liste) .c .alt-ad>.b{position:absolute;top:-12px;right:16px;max-width:calc(100% - 32px);background:var(--z-fff);border:1px solid var(--s);line-height:1.35}body:not(.liste) .g,body:not(.liste) .tk-k{row-gap:22px}.tk-i{padding-top:20px}#isler{padding-top:4px}
+/* Ertelenenler: başlıksız çerçeve, kısa satırlar */
+#ertelenen{display:flex;flex-wrap:wrap;gap:8px;padding:10px;margin-bottom:20px;border:1px solid var(--k-dddcd6);border-radius:12px;background:var(--z-faf9f6)}
+.er{display:flex;align-items:center;gap:7px;flex:0 1 430px;min-width:0;padding:5px 6px 5px 8px;border:1px solid var(--s);border-radius:8px;background:var(--a);font-size:13px;cursor:pointer}.er:hover{border-color:var(--k-6b6a65)}
+.er>.b{font-style:normal;padding:1px 6px;font-size:11.5px;background:none}.er .ad{all:unset;cursor:pointer;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}.er .ad:focus-visible{outline:2px solid var(--k-2a78d6);border-radius:4px}.er time{color:var(--y-4a4945);white-space:nowrap;font-size:12.5px}
+.er-s{display:grid;gap:8px;text-align:left}.er-s label{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;padding:10px 12px;border:1px solid var(--k-c5c3bb);border-radius:10px;cursor:pointer}.er-s label:has(:checked){border-color:var(--k-2a78d6);box-shadow:0 0 0 1px var(--g-2a78d6)}.er-s small{margin-left:auto;color:var(--y-6b6a65)}.er-s .in{flex:1 1 200px;font-size:16px;color:inherit}
+#pGun{display:flex;flex-wrap:wrap;gap:6px}#pGun label{display:flex;align-items:center;gap:5px;padding:7px 10px;border:1px solid var(--k-c5c3bb);border-radius:8px;cursor:pointer}.p-k{display:flex;gap:10px;align-items:flex-start;margin-bottom:16px;cursor:pointer}.p-k small{display:block;color:var(--y-6b6a65)}#pTatil{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}#pTatil li{padding:5px 8px;border:1px solid var(--k-e6e5df);border-radius:8px;font-size:13.5px}#pTatil .yok{border:0;padding:0;color:var(--y-6b6a65)}.p-e{display:flex;gap:8px}.p-e .in{flex:1}#pSurum{margin-right:auto;color:var(--y-6b6a65)}#ayarPen fieldset{border:0;padding:0;margin:0 0 16px}
+@media(max-width:600px){.er{flex:1 1 100%;min-height:42px}.er .kalem{padding:8px}#dArac{overflow-x:auto;scrollbar-width:none}#dArac>*{flex:1 0 58px}}
 /* Sessize alınan kart: rengi kalır, hareket etmez; üstü çizili zil hep görünür */
 .c.att.sessiz{animation:none;background:var(--a)}.c .kalem.ses.kapali{color:var(--y-0b0b0b);background:var(--z-ffffffd9);padding:3px 5px}
-@media(max-width:600px){.kalem.ses:not(.kapali),.c.sessiz .kalem[data-iptal]{display:none}}.liste .c .kalem.ses.kapali{display:inline-block}
+.liste .c .kalem.ses.kapali{display:inline-block}
 @media(prefers-reduced-motion:reduce){.mik[aria-pressed=true]{animation:none}.c.att,.c.att.titre,.c.att.titre.bekle2{animation:none}#detay{transition:none}}
 html[data-tema=koyu] .c-wait{--a:#3a2f14;--k:#6b5215;--s:#c9981f}html[data-tema=koyu] .c-turn{--a:#2b2438;--k:#4b3b70;--s:#8b6cc8}html[data-tema=koyu] .c-stuck{--a:#3b2120;--k:#6e302b;--s:#d8655b}html[data-tema=koyu] .c-work{--a:#1d2a3b;--s:#3f76b5}html[data-tema=koyu] .c-queue{--a:#29272c;--s:#504c57}html[data-tema=koyu] .c-cancel{--a:#242227;--s:#45414b}html[data-tema=koyu] .c-done{--a:#1d2e20;--s:#4a8a4c}
 html[data-tema=koyu] .c-wait.bekle1{--a:#4a3a12;--k:#765910;--s:#e0a81f}html[data-tema=koyu] .c-wait.bekle2{--a:#5c4510;--k:#86610c;--s:#f5b82e}html[data-tema=koyu] .c-turn.bekle1{--a:#37294f;--k:#5b4590;--s:#a582e8}html[data-tema=koyu] .c-turn.bekle2{--a:#432f66;--k:#694aa8;--s:#bb9af5}html[data-tema=koyu] .c-stuck.bekle1{--a:#4d2623;--k:#83362f;--s:#e8766b}html[data-tema=koyu] .c-stuck.bekle2{--a:#602924;--k:#9c3a32;--s:#ff8b7d}
@@ -208,11 +219,24 @@ html[data-tema=koyu] .k-hafta{--kr:#27bfa9}html[data-tema=koyu] .k-uyari.k-uyari
 div.swal2-popup.sw{background:var(--z-fff)}
 .c.att:not(.bekle1,.bekle2) .kim small{color:#8a3a1c}.c-turn.bekle2 .kim small{color:#571f0a}
 html[data-tema=koyu] textarea{background-color:var(--z-fff)}html[data-tema=koyu] dialog{background:#1d1b21}html[data-tema=koyu] .c.att :is(em,.s,.kalem){color:#dcd8d0}html[data-tema=koyu] .c.att .kim small{color:#ffd0b8}html[data-tema=koyu] .c.bekle2 .kim small{color:#ffe9df}html[data-tema=koyu] .c.bekle2 :is(em,.kalem,.akb.ikon){color:#f2efe9}
+/* Son çalışma zamanı kartın sol alt kenarına oturur; durum etiketinin karşılığıdır */
+.son-c{position:absolute;left:14px;bottom:-8px;max-width:calc(100% - 28px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:1px 8px;border:1px solid var(--s);border-radius:20px;background:var(--z-fff);color:var(--y-4a4945);font-size:10.5px;line-height:1.35;pointer-events:none}.liste .son-c{display:none}
+body:not(.liste) .c .yaz:not(.olc):is(.kapan,.dinler,:has(textarea:focus)){z-index:2}
+/* Ayarlar sekmeleri */
+.sekmeler{display:flex;gap:4px;margin:12px 0 16px;border-bottom:1px solid var(--k-e6e5df)}.sekmeler button{border:0;border-bottom:2px solid transparent;border-radius:6px 6px 0 0;background:none;font-weight:500;color:var(--y-4a4945);padding:8px 12px;margin-bottom:-1px}.sekmeler [aria-selected=true]{border-color:var(--k-2a78d6);color:var(--y-0b0b0b);font-weight:600}#ayarPen .b-ac:first-child{margin-top:0}
+.sekme-ic{display:grid}.sekme-ic>section{grid-area:1/1;min-width:0}.sekme-ic>[hidden]{display:block!important;visibility:hidden} /* sekmeler üst üste durur, sekme değişince pencere boyu değişmez */
+.er .gun{font-size:12px;font-weight:500;padding:1px 7px;border-radius:6px;white-space:nowrap}
+/* API bağlantıları */
+#apiListe{display:grid;gap:8px;margin-bottom:8px}.ab{display:flex;align-items:center;gap:10px;padding:9px 12px;border:1px solid var(--k-c5c3bb);border-radius:10px}.ab .lg,#yHesap .lg{flex:none}.ab .lg{width:32px;height:32px;border-radius:8px}.ab .lg svg{width:20px;height:20px}.ab span:nth-child(2){flex:1;min-width:0;overflow-wrap:anywhere}.ab small{display:block;color:var(--y-6b6a65)}
+#apiPen{width:min(680px,calc(100% - 24px))}#apiPen .er-s{margin:10px 0 14px}#apiPen .al .in{width:100%}#apiSecili{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}#apiSecili span{display:flex;align-items:center;gap:4px;border:1px solid var(--k-c5c3bb);border-radius:8px;padding:3px 4px 3px 9px;font-size:13.5px;max-width:100%}#apiSecili .ana{border-color:var(--k-2a78d6)}#apiSecili button{all:unset;cursor:pointer;padding:4px;overflow-wrap:anywhere}#apiSecili button:focus-visible{outline:2px solid var(--k-2a78d6);border-radius:4px}#apiSecili small{color:var(--y-6b6a65)}
+#apiModeller{max-height:250px;overflow:auto;margin-top:8px}#apiModeller:not(:empty){border:1px solid var(--k-e6e5df);border-radius:10px}#apiModeller label{display:flex;align-items:center;gap:9px;padding:8px 11px;cursor:pointer;font-size:14px}#apiModeller label+label{border-top:1px solid var(--k-e6e5df)}#apiModeller span{flex:1;min-width:0;overflow-wrap:anywhere}#apiModeller small{color:var(--y-6b6a65);display:block}#apiModeller p{padding:9px 11px;color:var(--y-6b6a65);font-size:13.5px}#apiModeller em{font-style:normal;font-size:12.5px;color:var(--y-4a4945);text-align:right;white-space:nowrap}
+#apiDurum{min-height:20px;font-size:13.5px;margin-bottom:8px}#apiDurum.hata{color:var(--y-a84e2c)}#apiSil{margin-right:auto}button.hs{font:inherit;color:inherit;text-align:left;background:none;border-style:dashed}
+@media(max-width:600px){#apiPen .son{flex-wrap:wrap}#apiPen .son button{min-height:42px;flex:1 1 40%}#apiPen .p-e{flex-wrap:wrap}#apiPen .p-e>*{flex:1 1 100%}}
 </style>
 </head>
 <body>
-<header><h1>HarMan</h1><input type="search" class="in" id="ara" placeholder="Ekrandaki her şeyde ara: ad, durum, adım, konuşma…" aria-label="Bütün rençberlerde ara" autocomplete="off"><div id="sayilar"></div><div id="secim" role="group" aria-label="Seçili işler"></div><button id="kota" popovertarget="kotaPen" hidden></button><button class="new" id="yeni">+ Yeni iş</button><button id="yukle" hidden>Uygulamayı yükle</button><button id="gorunum"></button><button id="tema"></button><button id="zil" hidden></button><button id="cikis">Çıkış</button></header>
-<main><div id="isler"></div><div id="alt"></div></main>
+<header><h1 class="gizli">HarMan</h1><input type="search" class="in" id="ara" placeholder="Ekrandaki her şeyde ara: ad, durum, adım, konuşma…" aria-label="Bütün rençberlerde ara" autocomplete="off"><div id="sayilar"></div><div id="secim" role="group" aria-label="Seçili işler"></div><button class="new" id="yeni">+ Yeni iş</button><button id="menu" popovertarget="menuPen" title="Menü" aria-label="Menü"></button><button id="kota" popovertarget="kotaPen" hidden></button></header>
+<main><div id="isler"></div><section id="ertelenen" aria-label="Ertelenen işler" hidden></section><div id="alt"></div></main>
 
 <footer>
   <div class="f-ust"><div id="ork"></div><div id="toplam"></div></div>
@@ -251,16 +275,52 @@ html[data-tema=koyu] textarea{background-color:var(--z-fff)}html[data-tema=koyu]
   <div class="r son"><button type="button" id="bEkle">+ Parça ekle</button><label id="bHab"><input type="checkbox" class="k" checked>Birbirlerine yazabilsinler</label><button type="button" id="bIptal">Vazgeç</button><button class="pri">Böl ve başlat</button></div>
 </form></dialog>
 
+<dialog id="ayarPen"><form id="pForm">
+  <h2>Ayarlar</h2>
+  <div class="sekmeler" role="tablist" aria-label="Ayar kategorileri"><button type="button" role="tab" id="sErteleme" aria-controls="kErteleme">Erteleme</button><button type="button" role="tab" id="sApi" aria-controls="kApi">API bağlantıları</button></div>
+  <div class="sekme-ic">
+  <section id="kApi" role="tabpanel" aria-labelledby="sApi">
+  <p class="b-ac">OpenRouter ya da başka bir API ile çalışan rençberler. Kullandıkça ücretlidir, aboneliğinden düşmez.</p>
+  <div id="apiListe"></div>
+  <button type="button" id="apiEkle">+ Bağlantı ekle</button>
+  </section>
+  <section id="kErteleme" role="tabpanel" aria-labelledby="sErteleme">
+  <p class="b-ac">Ertelediğin işlerin ne zaman döneceğini belirler.</p>
+  <label class="al"><span>Dönüş saati</span><input class="in" type="time" name="donusSaati" required></label>
+  <fieldset><legend>İş günleri</legend><div id="pGun"></div></fieldset>
+  <label class="p-k"><input type="checkbox" class="k" name="resmiTatil"><span>Sabit resmî tatilleri atla<small>1 Ocak, 23 Nisan, 1 Mayıs, 19 Mayıs, 15 Temmuz, 30 Ağustos, 29 Ekim</small></span></label>
+  <fieldset><legend>Ek tatil günleri</legend><ul id="pTatil"></ul><div class="p-e"><input class="in" type="date" id="pYeni" aria-label="Tatil günü"><button type="button" id="pEkle">Ekle</button></div></fieldset>
+  </section>
+  </div>
+  <div class="r son"><small id="pSurum"></small><button type="button" id="pIptal">Vazgeç</button><button class="pri">Kaydet</button></div>
+</form></dialog>
+
+<dialog id="apiPen"><form id="apiForm" autocomplete="off">
+  <h2 id="apiBaslik"></h2>
+  <div id="apiTur" class="er-s"><label><input type="radio" name="tur" value="openrouter" checked><span>OpenRouter</span><small>Yüzlerce model, tek anahtar</small></label><label><input type="radio" name="tur" value="baska"><span>Başka API</span><small>OpenAI uyumlu (Chat Completions)</small></label></div>
+  <label class="al"><span>Ad</span><input class="in" name="ad" maxlength="40" required></label>
+  <label class="al" id="apiAdres"><span>Adres</span><input class="in" name="adres" type="url" required placeholder="https://api.ornek.com/v1" spellcheck="false"></label>
+  <label class="al"><span>API anahtarı</span><input class="in" name="anahtar" type="password" autocomplete="new-password" maxlength="500" spellcheck="false"></label>
+  <p class="b-ac">Anahtar bu sunucuda, yalnız paneli çalıştıran kullanıcının okuyabildiği bir dosyada durur ve ekranda bir daha görünmez. Rençberler o dosyaya erişebilir; harcama sınırı olan ayrı bir anahtar kullan. İşin içeriği ve talimat dosyaların bu API’ye gider.</p>
+  <fieldset><legend>Modeller</legend><div id="apiSecili"></div>
+    <div class="p-e"><button type="button" id="apiGetir">Modelleri getir</button><input class="in" id="apiAra" type="search" placeholder="Model ara ya da kimliğini yaz" aria-label="Model ara" spellcheck="false"></div>
+    <div id="apiModeller" role="group" aria-label="Model listesi"></div></fieldset>
+  <p id="apiDurum" role="status"></p>
+  <div class="r son"><button type="button" id="apiSil">Sil</button><button type="button" id="apiDene">Bağlantıyı dene</button><button type="button" id="apiIptal">Vazgeç</button><button class="pri">Kaydet</button></div>
+</form></dialog>
+
 <dialog id="akis" aria-label="Yapılan işler"><div id="aUst"></div><div id="aListe"></div><div id="aSimdi"></div></dialog>
 
 <div id="ucan" aria-hidden="true"></div>
 <input type="file" id="ekSec" multiple hidden>
 <div id="kotaPen" popover aria-label="Kullanım sınırları"></div>
+<div id="menuPen" popover aria-label="Menü"><button id="yukle" hidden></button><button id="gorunum"></button><button id="tema"></button><button id="zil" hidden></button><button id="ayarlar"></button><button id="cikis"></button><small id="mSurum"></small></div>
 <div id="ipucu" role="tooltip" hidden></div>
 <div id="bildirim" role="status" hidden></div>
 <div id="kopuk" hidden>Panelle bağlantı koptu, yeniden deneniyor…</div>
 <script src="/gsap.min.js"></script>
 <script src="/sweetalert2.min.js"></script>
+<script src="/isgunu.js"></script>
 <script src="/panel.js"></script>
 </body>
 </html>

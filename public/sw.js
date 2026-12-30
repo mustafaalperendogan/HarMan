@@ -31,7 +31,8 @@ async function bildirimleriGoster() {
       l = j.liste.length ? j.liste : [{ is: '', baslik: 'Panelde yenilik var', metin: 'Görmek için aç.' }];
     }
   } catch {}
-  if (acikEkran) l = l.filter((b) => !b.is && b.baslik === 'Bildirimler açık'); // kullanıcı zaten ekrana bakıyor
+  // Windows'ta ekran açıkken de sağ altta görünür; diğer cihazlarda kullanıcı zaten ekrana bakıyordur.
+  if (acikEkran && !/Windows/.test(self.navigator.userAgent)) l = l.filter((b) => !b.is && b.baslik === 'Bildirimler açık');
   await Promise.all(l.map((b) => self.registration.showNotification(b.baslik, { body: b.metin, tag: b.is || 'panel', renotify: true, icon: '/simge-192.png', badge: '/rozet-96.png', lang: 'tr', data: b.is })));
 }
 self.addEventListener('push', (o) => o.waitUntil(bildirimleriGoster()));

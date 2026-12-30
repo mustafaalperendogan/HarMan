@@ -1,5 +1,5 @@
 // HarMan sunucusu. Bağımlılık yok, yalnız Node.
-// Her iş bir Claude Code oturumudur; her mesaj `claude -p --resume` ile o oturumda bir tur çalıştırır.
+// Her iş bir Claude Code, Codex ya da API (api-ajan.js) oturumudur; her mesaj o oturumda bir tur çalıştırır (`claude -p --resume`, `codex exec resume`).
 const http = require('http');
 const https = require('https');
 const net = require('net');
@@ -10,12 +10,13 @@ const { spawn, execFile } = require('child_process');
 const { randomUUID, randomInt } = require('crypto');
 
 const AYAR = require('./ayar.js'); // ~/.harman/ayar.json ve PANEL_* değişkenleri
-const { PORT, VERI, KOK, CLAUDE, AYNI_ANDA } = AYAR;
+const { PORT, VERI, KOK, CLAUDE, CODEX, AYNI_ANDA } = AYAR;
+const codex = require('./codex.js');
 const UZAK_AYNI_ANDA = 3; // ev makinesinde; oradaki programın sınırıyla (ayar.json enFazla) aynı
 
-// arac/model alanları Codex ve başka modeller için baştan ayrı tutulur.
+// arac: ekrandaki adı, model: ajanı çalıştıran araç ve logosu (claude | codex | api | openrouter)
 const HESAPLAR = {
-  ...Object.fromEntries(Object.entries(AYAR.HESAPLAR).map(([id, h]) => [id, { ad: h.ad, arac: 'Claude Code', model: 'claude', configDir: h.configDir }])),
+  ...Object.fromEntries(Object.entries(AYAR.HESAPLAR).map(([id, h]) => [id, { ad: h.ad, arac: h.codex ? 'Codex' : 'Claude Code', model: h.codex ? 'codex' : 'claude', configDir: h.configDir }])),
   // uzak: ajan başka makinede çalışır, oradaki program panele bağlanır (uzak.js, public/ev-baglanti.js)
   ev: { ad: 'Ev', arac: 'Claude Code', model: 'claude', uzak: true },
 };
@@ -23,6 +24,10 @@ const HESAPLAR = {
 const MODELLER = ['opus', 'sonnet', 'haiku', 'fable'];
 const CABALAR = ['low', 'medium', 'high', 'xhigh', 'max'];
 const uzakMi = (is) => !!HESAPLAR[is.hesap].uzak;
+const apiMi = (hesap) => !!HESAPLAR[hesap]?.api; // Ayarlar ekranından eklenen bağlantı (api-baglanti.js)
+const codexMi = (hesap) => HESAPLAR[hesap]?.model === 'codex';
+const YEREL_CLAUDE = Object.keys(HESAPLAR).filter((h) => !HESAPLAR[h].uzak && !codexMi(h));
+const codexModelleri = {}; // hesap -> { kimlik: ad }; cevreyiYokla doldurur
 
 const SISTEM = `Bu oturum kullanıcının HarMan panelinden yönetiliyor; kullanıcı seni bir kartta izliyor.
 mcp__panel__durum_bildir aracını şu anlarda çağır:
@@ -77,10 +82,10 @@ const ISIM_ISTEMI = `Bir işe en uygun çalışanı seçersin. Verilen iş metni
 ÇALIŞANLAR
 ${[...KARAKTER].map(([isim, karakter]) => `${isim}: ${karakter}`).join('\n')}`;
 // İşe uygun isimleri küçük modele sorar. Hata olursa boş liste döner, isim rastgele verilir.
-// Ev işinin yalnız adı sorulur; görevi buradaki hesabın modeline gitmez.
+// Ev ve Codex işinin yalnız adı sorulur; görevi buradaki Claude hesabına gitmez.
 function isimOner(g) {
-  const uzakta = !!HESAPLAR[g.hesap]?.uzak;
-  const hesap = uzakta ? Object.keys(HESAPLAR).find((h) => !HESAPLAR[h].uzak && hesapDurumu[h]) : g.hesap;
+  const baska = !YEREL_CLAUDE.includes(g.hesap);
+  const hesap = baska ? YEREL_CLAUDE.find((h) => hesapDurumu[h]) : g.hesap;
   if (!hesap || !Object.hasOwn(HESAPLAR, hesap) || !hesapDurumu[hesap]) return Promise.resolve([]);
   const basladi = Date.now();
   return new Promise((coz) => {
@@ -91,7 +96,7 @@ function isimOner(g) {
       coz(l);
     });
     c.stdin.on('error', () => {});
-    c.stdin.end(`<is>\nAdı: ${String(g.ad || '').slice(0, 80)}${uzakta ? '' : `\nGörev: ${String(g.metin || g.gorev || '').slice(0, 1500)}`}\n</is>`);
+    c.stdin.end(`<is>\nAdı: ${String(g.ad || '').slice(0, 80)}${baska ? '' : `\nGörev: ${String(g.metin || g.gorev || '').slice(0, 1500)}`}\n</is>`);
   });
 }
 const isimBekleyen = new Set(); // rençberi seçilen işler; seçilene kadar başlamaz
@@ -107,6 +112,7 @@ for (const is of isler) if (is.telefon && !is.telefon.url) delete is.telefon; //
 // Eskiden adımları açıkken "bitti" işaretlenebiliyordu: böyle bir iş aslında cevap bekliyordur.
 for (const is of isler)
   if (is.durum === 'bitti' && is.adimlar.some((a) => !a.bitti)) Object.assign(is, { durum: 'onay_bekliyor', secenekler: ['Onayla, devam et'] });
+for (const is of isler) if (is.oturumVar) is.sonCalisma ??= is.zaman; // alan yokken biten işlerde en yakın bilgi
 for (const is of isler) is.kaynak ??= 'form'; // bu alandan önceki işler formdan açılmıştı
 for (const is of isler) if (!orkMu(is)) { if (!KARAKTER.has(sadeIsim(is.isim))) is.isim = isimSec(); } else if (is.ad === 'Orkestratör') is.ad = 'Kâhya'; // ekrandaki adı; kodda orkestrator
 for (const is of isler) if (!is.uzakTur) { delete is.iptalEdildi; delete is.durduruldu; }
@@ -133,21 +139,33 @@ const mesajlar = (is) =>
 
 const gunluk = require('./gunluk.js')(VERI);
 const isBilgi = (is) => ({ is: is.id, isim: is.isim, ad: is.ad, hesap: is.hesap });
+class Hata extends Error {
+  constructor(kod, mesaj) { super(mesaj); this.kod = kod; }
+}
+const baglanti = require('./api-baglanti.js')({ veri: VERI, Hata });
+const apiHesabi = (b) => { HESAPLAR[b.id] = { ad: b.ad, arac: 'API', model: baglanti.openrouterMi(b) ? 'openrouter' : 'api', api: true }; };
+baglanti.liste().forEach(apiHesabi);
+// Hesabı kaldırılmış işin kartı ve konuşması kalır, yeni tur çalıştırılamaz.
+const kaldirilmis = (ad) => ({ ad, arac: 'Kaldırılmış hesap', model: 'api', api: true, silindi: true });
+for (const is of isler) HESAPLAR[is.hesap] ||= kaldirilmis(is.hesapAdi || is.hesap);
 const uzak = require('./uzak.js')({ veri: VERI, gunluk, degisti: () => degisti() });
-const girisVarMi = (hesap) => (HESAPLAR[hesap].uzak ? uzak.hazir() : !!hesapDurumu[hesap]);
+const girisVarMi = (hesap) => (HESAPLAR[hesap].uzak ? uzak.hazir() : apiMi(hesap) ? !HESAPLAR[hesap].silindi : !!hesapDurumu[hesap]);
+const API_OTURUM = path.join(VERI, 'api-oturum');
+fs.mkdirSync(API_OTURUM, { recursive: true, mode: 0o700 });
+const apiOturumu = (oturum) => path.join(API_OTURUM, oturum + '.jsonl');
 const kokMu = (is) => (uzakMi(is) ? uzak.kokler().includes(is.klasor) : is.klasor === KOK);
 const klasorAdi = (is) => (uzakMi(is) ? is.klasor : path.relative(KOK, is.klasor));
 const giris = require('./giris.js')({ veri: VERI, port: PORT, gunluk, dogrulama: AYAR.DOGRULAMA });
 const ekler = require('./ekler.js')(VERI);
-class Hata extends Error {
-  constructor(kod, mesaj) { super(mesaj); this.kod = kod; }
-}
+const parametre = require('./parametre.js')({ veri: VERI, Hata });
+const SURUM = require('./package.json').version;
 const grup = require('./grup.js')({ veri: VERI, isler, Hata, gunluk, makine: (is) => (uzakMi(is) ? HESAPLAR[is.hesap].ad : '') });
 const evGrupAlirMi = () => uzak.surum() >= 3; // evdeki program grup araçlarını biliyor mu
 const bildirim = require('./bildirim.js')({ veri: VERI, gecerli: giris.gecerli, gunluk });
 
 // İş kullanıcıyı beklemeye başlayınca ya da bitince bildirim gider (orkestratörde yalnız beklerken).
 const BILDIR = { onay_bekliyor: 'onay bekliyor', sira_sende: 'seni bekliyor', takildi: 'takıldı', bitti: 'bitirdi' };
+const BEKLER = ['onay_bekliyor', 'sira_sende', 'takildi']; // kullanıcıyı bekleyen durumlar; yalnız bunlar ertelenir
 const sonDurum = new Map(isler.map((is) => [is.id, is.durum]));
 const durumZamani = new Map(isler.map((is) => [is.id, is.zaman]));
 function durumBildir() {
@@ -158,7 +176,7 @@ function durumBildir() {
       gunluk('durum', { ...isBilgi(is), eski, yeni: is.durum, sure: durumZamani.has(is.id) ? Date.now() - durumZamani.get(is.id) : undefined });
       durumZamani.set(is.id, Date.now());
     }
-    if (is.sessiz || !eski || eski === is.durum || !BILDIR[is.durum] || (orkMu(is) && is.durum === 'bitti')) continue;
+    if (is.sessiz || is.ertele || !eski || eski === is.durum || !BILDIR[is.durum] || (orkMu(is) && is.durum === 'bitti')) continue;
     bildirim.gonder({ is: is.id, baslik: `${is.isim || is.ad} ${BILDIR[is.durum]}`, metin: (is.isim ? is.ad + '\n' : '') + is.ozet.slice(0, 300) });
   }
 }
@@ -172,8 +190,10 @@ let webOturumlari = [];
 const gorunum = () => ({
   kok: KOK,
   ayniAnda: AYNI_ANDA,
-  hesaplar: Object.entries(HESAPLAR).map(([id, h]) => ({ id, ad: h.ad, giris: girisVarMi(id), kota: kota.al(id), ...(h.uzak && { uzak: true, eslendi: uzak.eslendi(), grup: evGrupAlirMi(), kotaVerir: uzak.surum() >= 4 }) })),
+  hesaplar: Object.entries(HESAPLAR).filter(([, h]) => !h.silindi).map(([id, h]) => ({ id, ad: h.ad, arac: h.arac, model: h.model, ...(codexMi(id) && { modeller: codexModelleri[id] || {} }), ...(h.api && { modeller: Object.fromEntries(baglanti.bul(id).modeller.map((m) => [m.id, m.ad])), api: baglanti.ekran(baglanti.bul(id)) }), giris: girisVarMi(id), kota: kota.al(id), ...(h.uzak && { uzak: true, eslendi: uzak.eslendi(), grup: evGrupAlirMi(), kotaVerir: uzak.surum() >= 4 }) })),
   webOturumlari,
+  parametre: parametre.al(),
+  surum: SURUM,
   gruplar: grup.gorunum(),
   isler: isler.map(({ bekleyen, adaylar, uzakTur, sonBildirim, ekler: _ekler, ...is }) => ({
     ...is,
@@ -192,6 +212,7 @@ function degisti() {
   if (yayinSayaci) return;
   yayinSayaci = setTimeout(() => {
     yayinSayaci = null;
+    for (const is of isler) if (is.ertele && (is.arsiv || !BEKLER.includes(is.durum))) delete is.ertele; // artık beklemiyor
     grup.denetle((is) => surecler.has(is.id) || is.bekleyen.length > 0);
     kaydet();
     grup.kaydet();
@@ -209,8 +230,9 @@ const ciktiMetni = (c) => kirp(typeof c === 'string' ? c : (c || []).map((b) => 
 // ---------- ajan ----------
 function ortam(hesap) {
   // Üst Claude oturumundan gelen CLAUDE*/ANTHROPIC* değişkenleri ajana geçmez.
-  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(CLAUDE|ANTHROPIC)/.test(k)));
-  if (HESAPLAR[hesap].configDir) env.CLAUDE_CONFIG_DIR = HESAPLAR[hesap].configDir;
+  // Codex'te de API anahtarı geçmez; abonelik girişi kullanılır.
+  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !(codexMi(hesap) ? /^(CLAUDE|ANTHROPIC|CODEX|OPENAI)/ : /^(CLAUDE|ANTHROPIC)/).test(k)));
+  if (HESAPLAR[hesap].configDir) env[codexMi(hesap) ? 'CODEX_HOME' : 'CLAUDE_CONFIG_DIR'] = HESAPLAR[hesap].configDir;
   return env;
 }
 
@@ -293,20 +315,40 @@ function turSonu(is, { bildirilen, grupBekle, sonMetin }) {
 const sistemMetni = (is) =>
   orkMu(is) ? ORKESTRA : `${SISTEM}\nBu paneldeki ismin: ${is.isim}. Kullanıcı sana bu isimle seslenebilir; dosyalara, kayıtlara ve mesajlara bu ismi yazma.${is.klasorOto ? '\n' + KLASOR_OTO : ''}${uzakMi(is) ? `\nBu iş kullanıcının ev makinesinde çalışıyor. Kullanabileceğin klasörler: ${uzak.kokler().join(', ')}. Bunların dışına dosya yazma.` : ''}${grup.sistemMetni(is)}`;
 const modelAyari = (is) => [...(is.secModel ? ['--model', is.secModel] : []), ...(is.secCaba ? ['--effort', is.secCaba] : [])];
+const mcpAyari = (is) => ({
+  panel: {
+    command: process.execPath, args: [path.join(__dirname, 'panel-mcp.js')],
+    ...(orkMu(is) && { env: { PANEL_ADRES: `http://localhost:${PORT}`, PANEL_ANAHTAR: path.join(VERI, 'ic-anahtar'), PANEL_HESAP: is.hesap, PANEL_HESAPLAR: Object.keys(HESAPLAR).filter((h) => !HESAPLAR[h].uzak && girisVarMi(h)).map((h) => `${h} (${HESAPLAR[h].arac}, ${HESAPLAR[h].ad})`).join('; ') } }),
+  },
+  ...(is.grup && { grup: {
+    command: process.execPath, args: [path.join(__dirname, 'grup-mcp.js')],
+    env: { PANEL_ADRES: `http://localhost:${PORT}`, PANEL_ANAHTAR: path.join(VERI, 'ic-anahtar'), PANEL_IS: is.id },
+  } }),
+});
 // Orkestratörde alt ajan aracı kapalıdır: iş görünmeyen alt ajana değil, kartı olan ajana gitsin.
 const panelAyari = (is) => [
   ...modelAyari(is),
   '--append-system-prompt', sistemMetni(is),
-  '--mcp-config', JSON.stringify({ mcpServers: { panel: {
-    command: process.execPath, args: [path.join(__dirname, 'panel-mcp.js')], alwaysLoad: true,
-    ...(orkMu(is) ? { env: { PANEL_ADRES: `http://localhost:${PORT}`, PANEL_ANAHTAR: path.join(VERI, 'ic-anahtar'), PANEL_HESAP: is.hesap } } : {}),
-  }, ...(is.grup && { grup: {
-    command: process.execPath, args: [path.join(__dirname, 'grup-mcp.js')], alwaysLoad: true,
-    env: { PANEL_ADRES: `http://localhost:${PORT}`, PANEL_ANAHTAR: path.join(VERI, 'ic-anahtar'), PANEL_IS: is.id },
-  } }) } }),
+  '--mcp-config', JSON.stringify({ mcpServers: Object.fromEntries(Object.entries(mcpAyari(is)).map(([ad, m]) => [ad, { ...m, alwaysLoad: true }])) }),
   ...(orkMu(is) ? ['--disallowedTools', 'Agent,Task'] : []),
 ];
 
+function codexArgumanlari(is) {
+  const t = codex.talimatlar(KOK, is.klasor);
+  const sistem = sistemMetni(is) + (t.length ? `\nİşe başlamadan şu talimat dosyalarını oku ve uy: ${t.join(', ')}` : '');
+  return codex.argumanlar({ sistem, mcp: mcpAyari(is), model: is.secModel, caba: is.secCaba, devam: is.oturumVar && is.oturum, catal: is.catal });
+}
+// API ajanının ayarı; anahtar süreç listesinde ve ortamda görünmesin diye stdin'den gider.
+function apiGirdisi(is, istem) {
+  const b = baglanti.bul(is.hesap);
+  const m = b.modeller.find((x) => x.id === is.secModel) || b.modeller[0];
+  const t = codex.talimatlar(KOK, is.klasor, true).map((d) => `--- ${d}\n${fs.readFileSync(d, 'utf8').slice(0, 40000)}`);
+  return JSON.stringify({
+    adres: b.adres, anahtar: b.anahtar, model: m.id, baglam: m.baglam, caba: is.secCaba, klasor: is.klasor, istem, mcp: mcpAyari(is),
+    sistem: sistemMetni(is) + (t.length ? `\n\nKullanıcının klasörlerindeki talimat dosyaları; bunlara uy. İçlerinde anılan başka dosyaları gerekince kendin oku.\n${t.join('\n\n')}` : ''),
+    dosya: apiOturumu(is.oturum), ...(is.catal && !is.oturumVar && { catal: apiOturumu(is.catal) }),
+  });
+}
 function baslat(is) {
   const istem = is.bekleyen.join('\n\n');
   is.bekleyen = [];
@@ -319,26 +361,37 @@ function baslat(is) {
   }
   const t = turAc(is, d);
   let hata = '';
+  if (HESAPLAR[is.hesap].silindi) return setImmediate(() => t.son(-1, 'Bu işin API bağlantısı kaldırılmış. İşi başka bir hesapta yeniden aç.'));
 
-  const args = [
+  const apide = apiMi(is.hesap);
+  const codexte = codexMi(is.hesap);
+  const cevir = codexte ? codex.cevirici() : (o) => [o];
+  const args = apide ? [path.join(__dirname, 'api-ajan.js')] : codexte ? codexArgumanlari(is) : [
     '-p', '--output-format', 'stream-json', '--verbose',
     '--permission-mode', 'bypassPermissions',
     ...panelAyari(is),
     ...(is.oturumVar ? ['--resume', is.oturum] : is.catal ? ['--resume', is.catal, '--fork-session', '--session-id', is.oturum] : ['--session-id', is.oturum]),
   ];
-  const surec = spawn(CLAUDE, args, { cwd: is.klasor, env: ortam(is.hesap) });
+  const surec = spawn(apide ? process.execPath : codexte ? CODEX : CLAUDE, args, { cwd: is.klasor, env: ortam(is.hesap) });
   surecler.set(is.id, surec);
   surec.stdin.on('error', () => {});
-  surec.stdin.end(istem);
+  surec.stdin.end(apide ? apiGirdisi(is, istem) : istem);
   surec.stderr.on('data', (d) => (hata = (hata + d).slice(-2000)));
 
   require('readline').createInterface({ input: surec.stdout }).on('line', (satir) => {
     let o;
     try { o = JSON.parse(satir); } catch { return; }
-    t.satir(o);
+    cevir(o).forEach(t.satir);
   });
   surec.on('error', (e) => t.son(-1, e.message));
-  surec.on('close', (kod) => t.son(kod, hata));
+  surec.on('close', (kod) => {
+    if (codexte && is.oturumVar) {
+      const b = codex.turBilgisi(HESAPLAR[is.hesap].configDir, is.oturum);
+      if (b.model) is.sonModel = b.model.slice(0, 60);
+      kota.olaydan(is.hesap, b.kota);
+    }
+    t.son(kod, hata);
+  });
 }
 
 // Bir turun çıktısını işler ve sonunu karta yazar. d: turun durumu (evdeki turda diske de yazılır).
@@ -347,6 +400,7 @@ function turAc(is, d) {
   const satir = (o) => {
     if (o.type === 'system' && o.subtype === 'init') {
       is.oturumVar = true;
+      if (o.oturum) is.oturum = String(o.oturum); // Codex oturum numarasını kendi verir
       if (is.catal) { delete is.catal; setImmediate(siradakileriBaslat); } // kopya alındı, asıl iş sürebilir
       if (typeof o.model === 'string') is.sonModel = o.model.slice(0, 60); // gerçekte çalışan model
     }
@@ -361,8 +415,9 @@ function turAc(is, d) {
     delete is.uzakTur;
     surecler.delete(is.id);
     is.sonArac = '';
-    is.zaman = Date.now();
+    is.zaman = is.sonCalisma = Date.now();
     const k = sonuc?.usage;
+    if (apiMi(is.hesap) && sonuc?.total_cost_usd > 0) is.maliyet = (is.maliyet || 0) + sonuc.total_cost_usd; // ABD doları
     gunluk('tur', {
       ...isBilgi(is), sonuc: is.iptalEdildi ? 'iptal' : is.durduruldu ? 'durduruldu' : !sonuc || sonuc.is_error || kod !== 0 ? 'hata' : 'tamam',
       kod, caba: is.secCaba, tur: sonuc?.subtype, sure: is.zaman - basladi, sirada, modelSuresi: sonuc?.duration_api_ms, adimSayisi: sonuc?.num_turns, model: sonuc?.modelUsage && Object.keys(sonuc.modelUsage).join(','),
@@ -375,7 +430,7 @@ function turAc(is, d) {
     } else if (is.durduruldu) {
       Object.assign(is, { durum: 'takildi', ozet: 'Sen durdurdun.', secenekler: ['Kaldığın yerden devam et'], durduruldu: false });
     } else if (!sonuc || sonuc.is_error || kod !== 0) {
-      const neden = String(sonuc?.result || hata.trim() || `Claude Code ${kod} koduyla kapandı`).slice(-600);
+      const neden = String(sonuc?.result || hata.trim() || `${HESAPLAR[is.hesap].arac} ${kod} koduyla kapandı`).slice(-600);
       mesajEkle(is, 'hata', neden);
       Object.assign(is, { durum: 'takildi', ozet: neden.slice(0, 160), secenekler: ['Tekrar dene'] });
     } else turSonu(is, tur);
@@ -479,7 +534,7 @@ function telefonOku(is) {
     satirIsle(is, o, tur);
     if (o.type === 'assistant' && !o.isSidechain && o.message.stop_reason === 'end_turn') {
       turSonu(is, tur);
-      Object.assign(is, { sonArac: '', zaman: Date.now() });
+      Object.assign(is, { sonArac: '', zaman: Date.now(), sonCalisma: Date.now() });
       siradakileriBaslat();
     }
   }
@@ -494,6 +549,7 @@ async function telefonAc(is) {
   if (surecler.has(is.id) || is.bekleyen.length) throw new Hata(409, 'İş çalışıyor; bitince ya da durdurunca telefona açılabilir');
   if (!is.oturumVar) throw new Hata(409, 'İş henüz başlamadı');
   if (uzakMi(is)) throw new Hata(400, 'Evdeki işler telefona henüz açılamıyor');
+  if (!YEREL_CLAUDE.includes(is.hesap)) throw new Hata(400, 'Yalnız Claude Code işleri claude.ai üzerinden açılabilir');
   if (is.telefon || telefonAciliyor.has(is.id)) throw new Hata(409, 'İş zaten telefona açık');
   telefonAciliyor.add(is.id);
   try {
@@ -562,6 +618,7 @@ function eskiPlaniKaldir(is) {
 // istem: ajana giden metin ekrandakinden farklıysa; ek: mesaj kaydına eklenecek alanlar
 function mesajGonder(is, metin, kim = 'sen', ekli = [], { istem = metin, ek } = {}) {
   arsivdenCikar(is); // yazılan iş arşivden çıkar
+  delete is.ertele;
   eskiPlaniKaldir(is);
   mesajEkle(is, kim, metin, { ...ek, ...(ekli.length && { ekler: ekli }) });
   if (kim === 'sen') { grup.kullaniciYazdi(is); delete is.sessiz; } // cevap yazılınca bildirim yeniden açılır
@@ -578,10 +635,18 @@ const calistir = (hesap, args) =>
       try { coz(JSON.parse(cikti)); } catch { coz(null); }
     }).stdin?.end()
   );
+// Çıkış kodu değil metin esas alınır: “Logged in using …” ya da “Not logged in”.
+const codexGirisi = (hesap) => new Promise((coz) => execFile(CODEX, ['login', 'status'], { env: ortam(hesap), timeout: 30000 }, (_, cikti, hata) => coz(/^Logged in/m.test(cikti + '\n' + hata))).stdin?.end());
 async function cevreyiYokla() {
   const yeniHesap = {};
   const yeniWeb = [];
-  for (const id of Object.keys(HESAPLAR).filter((h) => !HESAPLAR[h].uzak)) {
+  for (const id of Object.keys(HESAPLAR).filter((h) => !HESAPLAR[h].uzak && !apiMi(h))) {
+    if (codexMi(id)) {
+      yeniHesap[id] = await codexGirisi(id);
+      const m = codex.modeller(HESAPLAR[id].configDir);
+      if (JSON.stringify(m) !== JSON.stringify(codexModelleri[id])) { codexModelleri[id] = m; degisti(); }
+      continue;
+    }
     const acikOlanlar = isler.filter((is) => is.telefon?.url && is.hesap === id);
     yeniHesap[id] = (await calistir(id, ['auth', 'status']))?.loggedIn === true;
     const oturumlar = await calistir(id, ['agents', '--json']);
@@ -602,9 +667,9 @@ async function cevreyiYokla() {
 let kotaSuruyor = null;
 function kotaYokla(enAz = 5 * 60000) {
   return (kotaSuruyor ||= (async () => {
-    for (const id of Object.keys(HESAPLAR).filter((h) => !HESAPLAR[h].uzak)) {
+    for (const id of YEREL_CLAUDE.concat(Object.keys(HESAPLAR).filter(codexMi))) {
       if (!hesapDurumu[id]) { kota.unut(id); continue; }
-      if (kota.yasi(id) < enAz) continue;
+      if (codexMi(id) || kota.yasi(id) < enAz) continue; // Codex'inki her turun sonunda gelir
       const y = await calistir(id, ['-p', '/usage', '--output-format', 'json', '--no-session-persistence', '--tools', '', '--strict-mcp-config', '--mcp-config', '{"mcpServers":{}}']);
       kota.metinden(id, y?.result);
     }
@@ -708,7 +773,8 @@ function iptalYaz(is) {
 
 // Boş seçim varsayılan demektir ve alanı kaldırır.
 function modelSec(is, g) {
-  for (const [alan, deger, liste, ad] of [['secModel', g.model, MODELLER, 'model'], ['secCaba', g.caba, CABALAR, 'çaba']]) {
+  const modeller = codexMi(is.hesap) ? Object.keys(codexModelleri[is.hesap] || {}) : apiMi(is.hesap) ? (baglanti.bul(is.hesap)?.modeller || []).map((m) => m.id) : MODELLER;
+  for (const [alan, deger, liste, ad] of [['secModel', g.model, modeller, 'model'], ['secCaba', g.caba, CABALAR, 'çaba']]) {
     if (deger === undefined) continue;
     if (deger && !liste.includes(deger)) throw new Hata(400, `Bilinmeyen ${ad}: ${String(deger).slice(0, 30)}. Olabilecekler: ${liste.join(', ')}`);
     if (deger) is[alan] = deger;
@@ -767,7 +833,7 @@ function parcalariAl(l, enAz) {
     if (!Object.hasOwn(HESAPLAR, p?.hesap)) throw new Hata(400, 'Hesap seçilmedi');
     if (HESAPLAR[p.hesap].uzak) evHazirMi();
     else if (!girisVarMi(p.hesap)) throw new Hata(400, `${HESAPLAR[p.hesap].ad} hesabında giriş yapılmamış`);
-    modelSec({}, p); // geçersizse burada durur, yarım bölünmesin
+    modelSec({ hesap: p.hesap }, p); // geçersizse burada durur, yarım bölünmesin
     return { ad: metinAl(p.ad).slice(0, 80), gorev: metinAl(p.gorev), hesap: p.hesap, model: p.model, caba: p.caba };
   });
 }
@@ -795,7 +861,7 @@ const uclar = {
   'POST /api/orkestra': async (g) => {
     const { metin, ekli } = mesajAl(g);
     const ork = isler.find(orkMu);
-    if (!ork) return { id: yeniIs({ ad: 'Kâhya', metin, ekler: g.ekler, hesap: Object.keys(HESAPLAR).find((h) => !HESAPLAR[h].uzak && hesapDurumu[h]) || Object.keys(HESAPLAR)[0] }, { tur: 'orkestrator' }).id };
+    if (!ork) return { id: yeniIs({ ad: 'Kâhya', metin, ekler: g.ekler, hesap: YEREL_CLAUDE.find((h) => hesapDurumu[h]) || YEREL_CLAUDE[0] }, { tur: 'orkestrator' }).id };
     await paneleAl(ork);
     mesajGonder(ork, metin, 'sen', ekli);
     siradakileriBaslat();
@@ -873,6 +939,40 @@ const uclar = {
     degisti();
     return {};
   },
+  // Bekleyen iş verilen zamana kadar ana kartlardan çekilir ve sessiz kalır; zaman yoksa erteleme biter. Ajan bu sırada çalışmaz.
+  'POST /api/ertele': (g) => {
+    const is = isBul(g.id);
+    if (g.zaman === undefined || g.zaman === null) {
+      if (is.ertele) ertelemeBitir(is);
+      degisti();
+      return {};
+    }
+    if (orkMu(is) || is.arsiv || !BEKLER.includes(is.durum)) throw new Hata(400, 'Yalnız seni bekleyen iş ertelenebilir');
+    if (!Number.isInteger(g.zaman) || g.zaman <= Date.now() || g.zaman > Date.now() + 366 * 864e5) throw new Hata(400, 'Erteleme zamanı gelecekte ve en çok bir yıl sonra olmalı');
+    is.ertele = g.zaman;
+    degisti();
+    return {};
+  },
+  // API bağlantıları (Ayarlar ekranı). Anahtar yalnız kaydederken gelir, hiçbir cevapta geri gitmez.
+  'POST /api/baglanti/modeller': async (g) => ({ modeller: await baglanti.modeller(g) }),
+  'POST /api/baglanti/dene': (g) => baglanti.dene(g),
+  'POST /api/baglanti': (g) => {
+    const b = baglanti.kaydet(g);
+    apiHesabi(b);
+    degisti();
+    return { id: b.id };
+  },
+  'POST /api/baglanti/sil': (g) => {
+    const b = baglanti.bul(g.id);
+    if (!b) throw new Hata(404, 'Bağlantı bulunamadı');
+    const bagli = isler.filter((is) => is.hesap === b.id);
+    if (bagli.some((is) => surecler.has(is.id) || is.bekleyen.length)) throw new Hata(409, 'Bu bağlantıyla çalışan iş var; bitince ya da durdurunca silebilirsin');
+    baglanti.sil(b.id);
+    if (bagli.length) { HESAPLAR[b.id] = kaldirilmis(b.ad); for (const is of bagli) is.hesapAdi = b.ad; } else delete HESAPLAR[b.id];
+    degisti();
+    return {};
+  },
+  'POST /api/parametre': (g) => { parametre.yaz(g); degisti(); return {}; },
   // Sessiz iş bildirim göndermez, kartı titremez ve koyulaşmaz. Kullanıcı karta yazınca kendiliğinden biter.
   'POST /api/sessiz': (g) => {
     const is = isBul(g.id);
@@ -903,6 +1003,7 @@ const uclar = {
     fs.mkdirSync(cop, { recursive: true, mode: 0o700 });
     fs.writeFileSync(path.join(cop, is.id + '.json'), JSON.stringify(is, null, 1), { mode: 0o600 });
     if (fs.existsSync(mesajDosyasi(is))) fs.renameSync(mesajDosyasi(is), path.join(cop, is.id + '.jsonl'));
+    if (apiMi(is.hesap) && fs.existsSync(apiOturumu(is.oturum))) fs.renameSync(apiOturumu(is.oturum), path.join(cop, is.id + '.api.jsonl'));
     isler.splice(isler.indexOf(is), 1);
     siradakileriBaslat();
     return {};
@@ -938,7 +1039,7 @@ const uclar = {
   // Ajan, konuşmanın bir kopyasında parçaları önerir; asıl konuşmaya bir şey yazılmaz.
   'POST /api/bol/oner': async (g) => {
     const is = bolunebilir(g.id);
-    if (!is.oturumVar || uzakMi(is)) return { parcalar: [] };
+    if (!is.oturumVar || !YEREL_CLAUDE.includes(is.hesap)) return { parcalar: [] };
     const sema = { type: 'object', required: ['parcalar'], properties: { parcalar: { type: 'array', minItems: 2, maxItems: 4, items: { type: 'object', required: ['ad', 'gorev'], properties: { ad: { type: 'string' }, gorev: { type: 'string' } } } } } };
     const args = ['-p', '--resume', is.oturum, '--fork-session', '--no-session-persistence', '--output-format', 'json', '--tools', '', '--strict-mcp-config', '--mcp-config', '{"mcpServers":{}}', ...modelAyari(is), '--json-schema', JSON.stringify(sema),
       'Kullanıcı bu işi, aynı anda çalışacak ayrı ajanlara bölmek istiyor. Kalan işi 2-4 parçaya böl; gerekmedikçe 2 yeter. Parçalar birbirinin dosyasına ve kaydına dokunmasın. ad: en çok 4 kelime. gorev: 1-3 kısa cümle; ne yapacağı, neye dokunmayacağı, sonucu kime ileteceği. Hiçbir şey yapma, yalnız öner.'];
@@ -1052,7 +1153,7 @@ const uclar = {
   'GET /api/bildirim': () => ({ anahtar: bildirim.acik }),
   'POST /api/bildirim': (g, _, kim) => { bildirim.abone(g.adres, kim, g.deneme === true); return {}; },
   'POST /api/bildirim-kapat': (g) => { bildirim.birak(String(g.adres)); return {}; },
-  'POST /api/bildirimler': (g, _, kim) => ({ liste: bildirim.al(String(g.adres), kim), bekleyen: isler.filter((is) => !is.arsiv && !is.sessiz && ['onay_bekliyor', 'sira_sende', 'takildi'].includes(is.durum) && !orkMu(is)).length }),
+  'POST /api/bildirimler': (g, _, kim) => ({ liste: bildirim.al(String(g.adres), kim), bekleyen: isler.filter((is) => !is.arsiv && !is.sessiz && !is.ertele && BEKLER.includes(is.durum) && !orkMu(is)).length }),
 };
 
 const IC_UCLAR = new Set(['POST /api/yeni', 'GET /api/isler', 'GET /api/is', 'POST /api/mesaj', 'GET /api/grup/arkadaslar', 'GET /api/grup/oku', 'POST /api/grup/ileti', 'POST /api/grup/dosya']); // orkestratörün araçları
@@ -1071,7 +1172,7 @@ const ACIK_DOSYA = {
   '/giris.js': JS, '/sw.js': JS, '/ev-baglanti.js': JS, '/cevrimdisi.html': 'text/html; charset=utf-8', '/manifest.webmanifest': 'application/manifest+json; charset=utf-8',
   '/simge-64.png': 'image/png', '/simge-180.png': 'image/png', '/simge-192.png': 'image/png', '/simge-512.png': 'image/png', '/simge-tam-512.png': 'image/png', '/rozet-96.png': 'image/png',
 };
-const DOSYA = { '/panel.js': JS, '/gsap.min.js': JS, '/sweetalert2.min.js': JS, '/sweetalert2.min.css': 'text/css; charset=utf-8', '/baloo2.woff2': 'font/woff2', '/baloo2-ext.woff2': 'font/woff2' };
+const DOSYA = { '/panel.js': JS, '/isgunu.js': JS, '/gsap.min.js': JS, '/sweetalert2.min.js': JS, '/sweetalert2.min.css': 'text/css; charset=utf-8', '/baloo2.woff2': 'font/woff2', '/baloo2-ext.woff2': 'font/woff2' };
 const CSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self'; img-src 'self' data: blob:; media-src 'self'; manifest-src 'self'; worker-src 'self'; form-action 'none'; base-uri 'none'";
 // Kullanıcının işlemleri, hatalı ve yavaş istekler günlüğe yazılır; gövdeden yalnız iş numaraları alınır.
 const SESSIZ = new Set(['POST /api/kota', 'POST /api/oturum', 'POST /api/gunluk', 'POST /api/bildirimler', 'GET /api/canli', 'POST /api/uzak/olay', 'POST /api/uzak/merhaba', 'GET /api/uzak/akis']);
@@ -1091,7 +1192,7 @@ async function grupDosyasi(istek, q) {
   const not = String(q.get('not') || '').slice(0, 300) || ek.ad;
   grup.dosyaIste(g, is, a, ek, not);
   gunluk('grup', { grup: g.id, ne: 'dosya_istek', kimden: is.isim, kime: a.isim, boy: ek.boy });
-  if (!is.sessiz) bildirim.gonder({ is: is.id, baslik: `${is.isim} dosya göndermek istiyor`, metin: `${ek.ad} → ${a.isim}\n${not}` });
+  if (!is.sessiz && !is.ertele) bildirim.gonder({ is: is.id, baslik: `${is.isim} dosya göndermek istiyor`, metin: `${ek.ad} → ${a.isim}\n${not}` });
   degisti();
   return {};
 }
@@ -1223,6 +1324,18 @@ if (AG_PORT) {
 }
 if (!AYAR.DOGRULAMA && !require('./kullanici.js').varMi()) console.log('Henüz kullanıcı yok. Panele girebilmek için: node kullanici.js <ad>');
 gunluk('panel_basladi', { is: isler.length });
+// Bekleme süresi dönüşte yeniden başlar; kart hemen koyulaşıp titremesin.
+function ertelemeBitir(is) { delete is.ertele; is.zaman = Date.now(); }
+function ertelenenlereBak() {
+  const donen = isler.filter((is) => is.ertele && is.ertele <= Date.now());
+  for (const is of donen) {
+    ertelemeBitir(is);
+    if (!is.sessiz) bildirim.gonder({ is: is.id, baslik: `${is.isim} yeniden seni bekliyor`, metin: `${is.ad}\n${is.ozet.slice(0, 300)}` });
+  }
+  if (donen.length) degisti();
+}
+ertelenenlereBak(); // panel kapalıyken süresi dolanlar
+setInterval(ertelenenlereBak, +process.env.PANEL_ERTELE_ARA || 20000);
 cevreyiYokla().then(() => { siradakileriBaslat(); if (istemciler.size) kotaYokla(); });
 setInterval(() => istemciler.size && kotaYokla(), 60000);
 setInterval(() => istemciler.size && cevreyiYokla(), 30000);
