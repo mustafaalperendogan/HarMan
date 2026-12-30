@@ -71,7 +71,35 @@ const orkestraAraclari = {
     yap: async (g) => { await panel('/api/mesaj', { idler: [g.id], metin: g.metin, kimden: 'ork' }); return 'Gönderildi'; },
   },
 };
-const araclar = [arac, ...(PANEL ? Object.entries(orkestraAraclari).map(([name, a]) => ({ name, description: a.description, inputSchema: { type: 'object', properties: a.alanlar, required: a.zorunlu }, _meta: arac._meta })) : [])];
+// Hakeme durum_bildir yerine yalnız bu verilir; içeriğini panel ajanın çıktısından okur (hakem.js).
+const hakemAraci = {
+  name: 'hakem_karari',
+  description: 'Denetimin sonucunu bildirir. Turun sonunda bir kez çağır. bulgular yalnız kanıtlanmış ve hâlâ geçerli hatalardır; yoksa boş liste ver.',
+  inputSchema: {
+    type: 'object', required: ['puan', 'bulgular', 'dogrulanamayan', 'ozet'],
+    properties: {
+      puan: { type: 'number', minimum: 0, maximum: 10, description: 'Ciddi hata varken en çok 6' },
+      bulgular: { type: 'array', items: { type: 'object', required: ['onem', 'sorun', 'kanit', 'oneri'], properties: { onem: { type: 'string', enum: ['ciddi', 'orta', 'kucuk'] }, sorun: metin('Ne yanlış, nerede (dosya:satır, kayıt no)'), kanit: metin('Nasıl doğruladın: komut, çıktı, hesap'), oneri: metin('Nasıl düzelir, kısa') } } },
+      dogrulanamayan: { type: 'array', items: metin('Erişemediğin ya da kanıt bulamadığın için kontrol edemediğin önemli nokta ve nedeni') },
+      ozet: metin('Neleri nasıl kontrol ettin; 1-3 cümle'),
+    },
+  },
+  _meta: arac._meta,
+};
+const soruAraci = {
+  name: 'hakem_sor',
+  description: 'Karar için gereken ve kendin ulaşamadığın veriyi denetlediğin ajandan ister. Çağırdıktan sonra turu bitir; cevap yeni mesaj olarak gelir. Karar verdiğin turda çağırma.',
+  inputSchema: { type: 'object', required: ['sorular'], properties: { sorular: { type: 'array', minItems: 1, maxItems: 10, items: metin('Tek başına anlaşılır istek: hangi kayıt, hangi alan, hangi ham çıktı') } } },
+  _meta: arac._meta,
+};
+const HAKEM = !!process.env.PANEL_HAKEM;
+function kararSorunu({ puan, bulgular }) {
+  if (typeof puan !== 'number' || puan < 0 || puan > 10) return 'puan 0 ile 10 arasında bir sayı olmalı.';
+  if (!Array.isArray(bulgular)) return 'bulgular bir liste olmalı; hata yoksa [] ver.';
+  if (bulgular.some((b) => !b?.sorun || !b.kanit)) return 'Her bulguda sorun ve kanit dolu olmalı; kanıtın yoksa bulguyu çıkar.';
+  if (puan > 6 && bulgular.some((b) => b.onem === 'ciddi')) return 'Ciddi bulgu varken puan en çok 6 olabilir. Puanı düşür ya da önemi yeniden değerlendir.';
+}
+const araclar = HAKEM ? [hakemAraci, soruAraci] : [arac, ...(PANEL ? Object.entries(orkestraAraclari).map(([name, a]) => ({ name, description: a.description, inputSchema: { type: 'object', properties: a.alanlar, required: a.zorunlu }, _meta: arac._meta })) : [])];
 
 // Kartta durum ile yüzde çelişmesin: %100 yalnız iş bittiğinde görünür.
 function celiski({ adimlar, durum }) {
@@ -105,8 +133,12 @@ require('readline')
         );
         return;
       }
-      const sorun = celiski(params.arguments || {});
-      yaz(id, sorun ? { isError: true, content: [{ type: 'text', text: 'Kart güncellenmedi, düzeltip yeniden çağır: ' + sorun }] } : { content: [{ type: 'text', text: 'tamam' }] });
+      if (HAKEM && params.name === 'hakem_sor') {
+        const bos = !Array.isArray(params.arguments?.sorular) || !params.arguments.sorular.length;
+        return yaz(id, { ...(bos && { isError: true }), content: [{ type: 'text', text: bos ? 'sorular boş olamaz.' : 'İletildi. Şimdi turu bitir; cevap sana gelecek.' }] });
+      }
+      const sorun = (HAKEM ? kararSorunu : celiski)(params.arguments || {});
+      yaz(id, sorun ? { isError: true, content: [{ type: 'text', text: 'Kabul edilmedi, düzeltip yeniden çağır: ' + sorun }] } : { content: [{ type: 'text', text: 'tamam' }] });
     } else if (method === 'ping') yaz(id, {});
     else
       process.stdout.write(

@@ -220,7 +220,13 @@ div.swal2-popup.sw{background:var(--z-fff)}
 .c.att:not(.bekle1,.bekle2) .kim small{color:#8a3a1c}.c-turn.bekle2 .kim small{color:#571f0a}
 html[data-tema=koyu] textarea{background-color:var(--z-fff)}html[data-tema=koyu] dialog{background:#1d1b21}html[data-tema=koyu] .c.att :is(em,.s,.kalem){color:#dcd8d0}html[data-tema=koyu] .c.att .kim small{color:#ffd0b8}html[data-tema=koyu] .c.bekle2 .kim small{color:#ffe9df}html[data-tema=koyu] .c.bekle2 :is(em,.kalem,.akb.ikon){color:#f2efe9}
 /* Son çalışma zamanı kartın sol alt kenarına oturur; durum etiketinin karşılığıdır */
-.son-c{position:absolute;left:14px;bottom:-8px;max-width:calc(100% - 28px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:1px 8px;border:1px solid var(--s);border-radius:20px;background:var(--z-fff);color:var(--y-4a4945);font-size:10.5px;line-height:1.35;pointer-events:none}.liste .son-c{display:none}
+.alt-e{position:absolute;left:14px;bottom:-8px;max-width:calc(100% - 28px);display:flex;gap:6px;pointer-events:none}.alt-e small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;padding:1px 8px;border:1px solid var(--s);border-radius:20px;background:var(--z-fff);color:var(--y-4a4945);font-size:10.5px;line-height:1.35}.alt-e .son-c{flex:none}.liste .alt-e{display:none}
+/* Hakem: kartı durum renginden bağımsız kendi renginde, sol üstünde HAKEM yazar */
+:root{--hk:#0b6e67;--hk-z:#e2f3f1;--hk-y:#fff}html[data-tema=koyu]{--hk:#2fb8ab;--hk-z:#14302e;--hk-y:#0c1a19}
+.c.hakem-k{--a:var(--hk-z);background:var(--hk-z);border:2px solid var(--hk);box-shadow:0 0 0 3px color-mix(in srgb,var(--hk) 18%,transparent);animation:none}
+.hk-b{flex:none;background:var(--hk);color:var(--hk-y);font-size:12px;font-weight:700;letter-spacing:.06em;line-height:1.35;padding:3px 11px;border-radius:20px;white-space:nowrap}body:not(.liste) .c .hk-b{position:absolute;top:-13px;left:14px}.liste .hk-b,#dUst .hk-b{font-size:11px;padding:1px 8px;margin-left:6px}
+.alt-e .hk-c{border-color:var(--hk);color:var(--hk);font-weight:600}.alt-e .hk-c.kotu{border-color:#c8352b;color:var(--y-b3261e)}
+#hKaldir{margin-right:auto}@media(max-width:600px){#hForm .son{flex-wrap:wrap}#hForm .son button{min-height:42px;flex:1 1 40%}}
 body:not(.liste) .c .yaz:not(.olc):is(.kapan,.dinler,:has(textarea:focus)){z-index:2}
 /* Ayarlar sekmeleri */
 .sekmeler{display:flex;gap:4px;margin:12px 0 16px;border-bottom:1px solid var(--k-e6e5df)}.sekmeler button{border:0;border-bottom:2px solid transparent;border-radius:6px 6px 0 0;background:none;font-weight:500;color:var(--y-4a4945);padding:8px 12px;margin-bottom:-1px}.sekmeler [aria-selected=true]{border-color:var(--k-2a78d6);color:var(--y-0b0b0b);font-weight:600}#ayarPen .b-ac:first-child{margin-top:0}
@@ -273,6 +279,16 @@ body:not(.liste) .c .yaz:not(.olc):is(.kapan,.dinler,:has(textarea:focus)){z-ind
   <p id="bOneri" role="status"></p>
   <div id="bParcalar"></div>
   <div class="r son"><button type="button" id="bEkle">+ Parça ekle</button><label id="bHab"><input type="checkbox" class="k" checked>Birbirlerine yazabilsinler</label><button type="button" id="bIptal">Vazgeç</button><button class="pri">Böl ve başlat</button></div>
+</form></dialog>
+
+<dialog id="hakemPen"><form id="hForm">
+  <h2 id="hBaslik"></h2>
+  <p class="b-ac">Hakem ayrı bir rençberdir. İşi yapmaz; rençber “bitti” deyince sonucu kendisi kontrol eder, puanlar ve ciddi hataları düzeltmesi için rençbere gönderir. Farklı araç ya da model seçmek hataları daha iyi yakalar.</p>
+  <label class="al"><span>Hakem kim olsun?</span><select name="hesap" id="hHesap" required></select></label>
+  <div class="iki"><label class="al"><span>Model</span><select name="model" id="hModel"></select></label><label class="al"><span>Çaba</span><select name="caba" id="hCaba"></select></label><label class="al"><span>En çok tur</span><select name="enCok" id="hTur"></select></label></div>
+  <label class="al"><span>Özellikle neye baksın? (isteğe bağlı)</span><textarea name="not" rows="3" maxlength="2000" placeholder="Ör. tutarları kaynak dosyayla karşılaştır"></textarea></label>
+  <p id="hUyari" class="b-ac" role="status"></p>
+  <div class="r son"><button type="button" id="hKaldir">Hakemi kaldır</button><button type="button" id="hIptal">Vazgeç</button><button class="pri"></button></div>
 </form></dialog>
 
 <dialog id="ayarPen"><form id="pForm">

@@ -21,17 +21,19 @@ function talimatlar(kok, klasor, kendisi) {
 }
 
 // mcp: { ad: { command, args, env } }; devam: süren konuşma, catal: kopyası alınacak konuşma. İstem stdin'den verilir.
-function argumanlar({ sistem, mcp, model, caba, devam, catal }) {
+function argumanlar({ sistem, mcp, model, caba, devam, catal, saltOkunur }) {
   return [
     'exec', ...(devam ? ['resume'] : catal ? ['fork'] : []),
     '--json', '--skip-git-repo-check',
-    '--dangerously-bypass-approvals-and-sandbox', // --yolo: izin sormaz, korumalı alan kullanmaz
+    // Normalde --yolo: izin sormaz, korumalı alan kullanmaz. Hakem dosya değiştiremez; panel araçları ayrıca onaylanır.
+    ...(saltOkunur ? ['-c', 'sandbox_mode="read-only"', '-c', 'approval_policy="never"'] : ['--dangerously-bypass-approvals-and-sandbox']),
     ...(model ? ['-m', model] : []),
     ...(caba ? ['-c', `model_reasoning_effort=${toml(caba)}`] : []),
     '-c', `developer_instructions=${toml(sistem)}`,
     ...Object.entries(mcp).flatMap(([ad, m]) => [
       '-c', `mcp_servers.${ad}.command=${toml(m.command)}`,
       '-c', `mcp_servers.${ad}.args=${toml(m.args)}`,
+      ...(saltOkunur ? ['-c', `mcp_servers.${ad}.default_tools_approval_mode="approve"`] : []),
       ...Object.entries(m.env || {}).flatMap(([k, v]) => ['-c', `mcp_servers.${ad}.env.${k}=${toml(v)}`]),
     ]),
     ...(devam || catal ? [devam || catal] : []),
@@ -68,7 +70,7 @@ function cevirici() {
     const [name, input, cikti, hata] = ARAC[i.type](i);
     const cagri = ajan({ type: 'tool_use', id: i.id, name, input });
     // Geri çevrilen durum bildirimi karta yazılmaz; sonucu belli olunca iletilir.
-    if (name === 'mcp__panel__durum_bildir') return bitti && !hata ? [cagri] : [];
+    if (/^mcp__panel__(durum_bildir|hakem_karari|hakem_sor)$/.test(name)) return bitti && !hata ? [cagri] : [];
     const l = acilan.has(i.id) ? [] : [cagri];
     acilan.add(i.id);
     if (bitti) l.push({ type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: i.id, content: cikti, is_error: hata }] } });

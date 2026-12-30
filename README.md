@@ -14,6 +14,7 @@ Birden çok yapay zekâ ajanını tek ekrandan başlat, izle ve yönet.
 - **Kâhya** isteği işlere böler ve her iş için bir **rençber** (ajan) açar.
 - Her iş bir kartta görünür: durumu, adımları, o anda ne yaptığı. Karar gereken iş öne çıkar, telefona bildirim gider.
 - Bir iş birden çok rençbere bölünebilir; aynı işteki rençberler birbirine yazar.
+- Bir işe **hakem** atanabilir: ayrı bir rençber sonucu denetler, puanlar, ciddi hataları düzeltmesi için geri gönderir.
 - Uzaktaki bir makine panele bağlanabilir. Makineler arasında dosya yalnız sen onaylayınca geçer.
 - Bir kart sessize alınabilir: bildirim göndermez, titremez; cevap yazınca kendiliğinden açılır.
 - Bekleyen iş ertesi iş gününe ya da seçtiğin zamana ertelenir, sonradan yeniden zamanlanabilir; süresi dolunca bildirimle geri döner.
@@ -74,6 +75,16 @@ Codex de izin sormadan çalışır (`--yolo`). Claude'a tanıttığın MCP bağl
 - Anahtar `~/.harman/api-baglantilar.json` dosyasında (`600`) durur; ekrana, günlüğe ve süreç listesine yazılmaz. Rençberler izinsiz çalıştığı için o dosyayı okuyabilir: harcama sınırı olan ayrı bir anahtar kullan.
 - İşin içeriği ve klasörlerindeki `AGENTS.md` / `CLAUDE.md` dosyaları API'ye gönderilir.
 - Bir turda en çok 200 adım atılır. Uzayan konuşma kendiliğinden özetlenir.
+
+### Hakem
+
+Konuşma panelindeki **Hakem ata** ile seçilir; Claude Code, Codex ya da bir API bağlantısı olabilir. İşi yapandan farklı bir araç ya da model seçmek hataları daha iyi yakalar.
+
+- Rençber “bitti” deyince hakem çağrılır: isteği, sonucu ve yapılan işlemleri görür, dosyaları kendisi kontrol eder. Ulaşamadığı veriyi rençberden ister (denetim başına en çok 3 kez), doğrulayamadığını ayrıca yazar.
+- Ciddi hata varsa rençbere gider, düzelince yeniden bakılır. Tur sınırı (varsayılan 3) dolunca sana sorulur.
+- Hakemin kararı senin onayın sayılmaz. Hatasızlık garantisi vermez.
+- Codex hakem salt okunur korumalı alanda çalışır. Claude Code ve API hakemlerinde yazma araçları kapalıdır, komutla değişiklik yapmaması talimata dayanır.
+- Uzak makinedeki işlere hakem atanamaz.
 
 ### Telefondan ve başka bilgisayardan
 

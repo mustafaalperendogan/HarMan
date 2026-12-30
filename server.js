@@ -12,6 +12,7 @@ const { randomUUID, randomInt } = require('crypto');
 const AYAR = require('./ayar.js'); // ~/.harman/ayar.json ve PANEL_* değişkenleri
 const { PORT, VERI, KOK, CLAUDE, CODEX, AYNI_ANDA } = AYAR;
 const codex = require('./codex.js');
+const { hakemKur, SISTEM: HAKEM_SISTEM, ARAC: HAKEM_KARARI, SORU: HAKEM_SORUSU, EN_COK_TUR } = require('./hakem.js');
 const UZAK_AYNI_ANDA = 3; // ev makinesinde; oradaki programın sınırıyla (ayar.json enFazla) aynı
 
 // arac: ekrandaki adı, model: ajanı çalıştıran araç ve logosu (claude | codex | api | openrouter)
@@ -195,8 +196,9 @@ const gorunum = () => ({
   parametre: parametre.al(),
   surum: SURUM,
   gruplar: grup.gorunum(),
-  isler: isler.map(({ bekleyen, adaylar, uzakTur, sonBildirim, ekler: _ekler, ...is }) => ({
+  isler: isler.map(({ bekleyen, adaylar, uzakTur, sonBildirim, ekler: _ekler, hakem: h, ...is }) => ({
     ...is,
+    ...(h && { hakem: { hesap: h.hesap, model: h.model, caba: h.caba, not: h.not, enCok: h.enCok, tur: h.tur, durum: h.durum, puan: h.puan, acik: h.acik, isId: h.isId } }),
     ...(uzakMi(is) && { uzak: true }),
     ...(uzakMi(is) && !uzak.bagli() && is.durum === 'calisiyor' && { sonArac: 'Ev bağlantısı koptu, yeniden bağlanması bekleniyor' }),
     ...(uzakMi(is) && !uzak.hazir() && is.durum === 'sirada' && { ozet: 'Ev bağlanınca başlayacak' }),
@@ -244,7 +246,8 @@ function siradakileriBaslat() {
     if (uzakMi(is) && (!uzak.hazir() || isler.filter((b) => surecler.has(b.id) && uzakMi(b)).length >= UZAK_AYNI_ANDA)) continue;
     // Aynı alt klasörde iki ajan birden çalışmaz. Kök klasör bu kuralın dışındadır.
     // Grup arkadaşları işi bilerek bölüşmüştür, aynı klasörde birlikte çalışır.
-    if (!kokMu(is) && isler.some((b) => surecler.has(b.id) && b.klasor === is.klasor && !(is.grup && b.grup === is.grup))) continue;
+    // Hakem dosya değiştirmez, kimseyi beklemez ve bekletmez.
+    if (!is.hakemlik && !kokMu(is) && isler.some((b) => surecler.has(b.id) && !b.hakemlik && b.klasor === is.klasor && !(is.grup && b.grup === is.grup))) continue;
     // Kopya, asıl konuşma dururken alınır: kopya asıl işin turunu, asıl iş de kopyanın açılmasını bekler.
     if (is.catal && isler.some((b) => b.oturum === is.catal && surecler.has(b.id))) continue;
     if (isler.some((b) => b.catal === is.oturum && (surecler.has(b.id) || b.bekleyen.length))) continue;
@@ -256,7 +259,8 @@ function siradakileriBaslat() {
 
 // ---------- ajanın yazdıkları ----------
 // Hem panelin kendi turundan (stream-json) hem telefondaki oturumun konuşma dosyasından gelen satırları işler.
-const yeniTur = () => ({ araclar: {}, bildirilen: null, grupBekle: null, sonMetin: '', aracSayisi: 0, aracHata: 0 }); // araclar: çıktısı beklenen araç çağrıları
+const OZEL_ARAC = new Set(['mcp__panel__durum_bildir', HAKEM_KARARI, HAKEM_SORUSU]); // panele bildirim; yapılan iş sayılmaz
+const yeniTur = () => ({ araclar: {}, bildirilen: null, karar: null, soru: null, grupBekle: null, sonMetin: '', aracSayisi: 0, aracHata: 0 }); // araclar: çıktısı beklenen araç çağrıları
 function satirIsle(is, o, tur) {
   const alt = !!(o.parent_tool_use_id || o.isSidechain);
   if (o.type === 'user' && Array.isArray(o.message?.content))
@@ -270,7 +274,7 @@ function satirIsle(is, o, tur) {
       }
   if (o.type !== 'assistant') return;
   for (const b of o.message.content) {
-    if (b.type === 'tool_use' && b.name !== 'mcp__panel__durum_bildir') {
+    if (b.type === 'tool_use' && !OZEL_ARAC.has(b.name)) {
       tur.araclar[b.id] = b.name;
       tur.aracSayisi++;
       mesajEkle(is, 'arac', aracGirdisi(b.input), { arac: b.id, ad: b.name, aciklama: String(b.input?.description || ''), alt });
@@ -283,6 +287,10 @@ function satirIsle(is, o, tur) {
       tur.bildirilen = b.input;
       adimlariYaz(is, b.input.adimlar);
       if (b.input.ozet) is.ozet = String(b.input.ozet);
+    } else if (b.type === 'tool_use' && b.name === HAKEM_KARARI) {
+      tur.karar = b.input;
+    } else if (b.type === 'tool_use' && b.name === HAKEM_SORUSU) {
+      tur.soru = b.input;
     } else if (b.type === 'tool_use') {
       tur.grupBekle = b.name === 'mcp__grup__bekle' ? String(b.input?.ne || 'Arkadaşını bekliyor') : null;
       if (!tur.grupBekle) tur.bildirilen = null; // bildirimden sonra çalışmaya devam etti
@@ -313,11 +321,12 @@ function turSonu(is, { bildirilen, grupBekle, sonMetin }) {
 }
 
 const sistemMetni = (is) =>
-  orkMu(is) ? ORKESTRA : `${SISTEM}\nBu paneldeki ismin: ${is.isim}. Kullanıcı sana bu isimle seslenebilir; dosyalara, kayıtlara ve mesajlara bu ismi yazma.${is.klasorOto ? '\n' + KLASOR_OTO : ''}${uzakMi(is) ? `\nBu iş kullanıcının ev makinesinde çalışıyor. Kullanabileceğin klasörler: ${uzak.kokler().join(', ')}. Bunların dışına dosya yazma.` : ''}${grup.sistemMetni(is)}`;
+  orkMu(is) ? ORKESTRA : is.hakemlik ? HAKEM_SISTEM : `${SISTEM}\nBu paneldeki ismin: ${is.isim}. Kullanıcı sana bu isimle seslenebilir; dosyalara, kayıtlara ve mesajlara bu ismi yazma.${is.klasorOto ? '\n' + KLASOR_OTO : ''}${uzakMi(is) ? `\nBu iş kullanıcının ev makinesinde çalışıyor. Kullanabileceğin klasörler: ${uzak.kokler().join(', ')}. Bunların dışına dosya yazma.` : ''}${grup.sistemMetni(is)}`;
 const modelAyari = (is) => [...(is.secModel ? ['--model', is.secModel] : []), ...(is.secCaba ? ['--effort', is.secCaba] : [])];
 const mcpAyari = (is) => ({
   panel: {
     command: process.execPath, args: [path.join(__dirname, 'panel-mcp.js')],
+    ...(is.hakemlik && { env: { PANEL_HAKEM: '1' } }),
     ...(orkMu(is) && { env: { PANEL_ADRES: `http://localhost:${PORT}`, PANEL_ANAHTAR: path.join(VERI, 'ic-anahtar'), PANEL_HESAP: is.hesap, PANEL_HESAPLAR: Object.keys(HESAPLAR).filter((h) => !HESAPLAR[h].uzak && girisVarMi(h)).map((h) => `${h} (${HESAPLAR[h].arac}, ${HESAPLAR[h].ad})`).join('; ') } }),
   },
   ...(is.grup && { grup: {
@@ -330,13 +339,13 @@ const panelAyari = (is) => [
   ...modelAyari(is),
   '--append-system-prompt', sistemMetni(is),
   '--mcp-config', JSON.stringify({ mcpServers: Object.fromEntries(Object.entries(mcpAyari(is)).map(([ad, m]) => [ad, { ...m, alwaysLoad: true }])) }),
-  ...(orkMu(is) ? ['--disallowedTools', 'Agent,Task'] : []),
+  ...(orkMu(is) ? ['--disallowedTools', 'Agent,Task'] : is.hakemlik ? ['--disallowedTools', 'Edit,Write,NotebookEdit,Agent,Task'] : []),
 ];
 
 function codexArgumanlari(is) {
   const t = codex.talimatlar(KOK, is.klasor);
   const sistem = sistemMetni(is) + (t.length ? `\nİşe başlamadan şu talimat dosyalarını oku ve uy: ${t.join(', ')}` : '');
-  return codex.argumanlar({ sistem, mcp: mcpAyari(is), model: is.secModel, caba: is.secCaba, devam: is.oturumVar && is.oturum, catal: is.catal });
+  return codex.argumanlar({ sistem, mcp: mcpAyari(is), model: is.secModel, caba: is.secCaba, devam: is.oturumVar && is.oturum, catal: is.catal, saltOkunur: !!is.hakemlik });
 }
 // API ajanının ayarı; anahtar süreç listesinde ve ortamda görünmesin diye stdin'den gider.
 function apiGirdisi(is, istem) {
@@ -344,7 +353,7 @@ function apiGirdisi(is, istem) {
   const m = b.modeller.find((x) => x.id === is.secModel) || b.modeller[0];
   const t = codex.talimatlar(KOK, is.klasor, true).map((d) => `--- ${d}\n${fs.readFileSync(d, 'utf8').slice(0, 40000)}`);
   return JSON.stringify({
-    adres: b.adres, anahtar: b.anahtar, model: m.id, baglam: m.baglam, caba: is.secCaba, klasor: is.klasor, istem, mcp: mcpAyari(is),
+    adres: b.adres, anahtar: b.anahtar, model: m.id, baglam: m.baglam, caba: is.secCaba, klasor: is.klasor, istem, mcp: mcpAyari(is), saltOkunur: !!is.hakemlik,
     sistem: sistemMetni(is) + (t.length ? `\n\nKullanıcının klasörlerindeki talimat dosyaları; bunlara uy. İçlerinde anılan başka dosyaları gerekince kendin oku.\n${t.join('\n\n')}` : ''),
     dosya: apiOturumu(is.oturum), ...(is.catal && !is.oturumVar && { catal: apiOturumu(is.catal) }),
   });
@@ -412,11 +421,14 @@ function turAc(is, d) {
     if (bitti) return;
     bitti = true;
     const { basladi, sirada, tur, sonuc } = d;
+    const durdu = !!(is.iptalEdildi || is.durduruldu);
+    let tamam = false;
     delete is.uzakTur;
     surecler.delete(is.id);
     is.sonArac = '';
     is.zaman = is.sonCalisma = Date.now();
     const k = sonuc?.usage;
+    if (apiMi(is.hesap) && sonuc?.model) is.sonModel = String(sonuc.model).slice(0, 60); // yönlendirici modelde asıl cevap veren
     if (apiMi(is.hesap) && sonuc?.total_cost_usd > 0) is.maliyet = (is.maliyet || 0) + sonuc.total_cost_usd; // ABD doları
     gunluk('tur', {
       ...isBilgi(is), sonuc: is.iptalEdildi ? 'iptal' : is.durduruldu ? 'durduruldu' : !sonuc || sonuc.is_error || kod !== 0 ? 'hata' : 'tamam',
@@ -433,7 +445,12 @@ function turAc(is, d) {
       const neden = String(sonuc?.result || hata.trim() || `${HESAPLAR[is.hesap].arac} ${kod} koduyla kapandı`).slice(-600);
       mesajEkle(is, 'hata', neden);
       Object.assign(is, { durum: 'takildi', ozet: neden.slice(0, 160), secenekler: ['Tekrar dene'] });
-    } else turSonu(is, tur);
+    } else {
+      turSonu(is, tur);
+      tamam = true;
+    }
+    if (is.hakemlik) hakem.sonuc(is, { karar: tur.karar, soru: tur.soru, tamam, durdu, neden: is.ozet });
+    else if (tamam) hakem.turBitti(is, tur.aracSayisi);
     if (is.bekleyen.length) is.durum = 'sirada';
     is.surum++;
     siradakileriBaslat();
@@ -549,6 +566,7 @@ async function telefonAc(is) {
   if (surecler.has(is.id) || is.bekleyen.length) throw new Hata(409, 'İş çalışıyor; bitince ya da durdurunca telefona açılabilir');
   if (!is.oturumVar) throw new Hata(409, 'İş henüz başlamadı');
   if (uzakMi(is)) throw new Hata(400, 'Evdeki işler telefona henüz açılamıyor');
+  if (is.hakemlik || is.hakem?.durum === 'denetliyor') throw new Hata(409, 'Hakem denetlerken iş telefona açılamaz');
   if (!YEREL_CLAUDE.includes(is.hesap)) throw new Hata(400, 'Yalnız Claude Code işleri claude.ai üzerinden açılabilir');
   if (is.telefon || telefonAciliyor.has(is.id)) throw new Hata(409, 'İş zaten telefona açık');
   telefonAciliyor.add(is.id);
@@ -621,7 +639,7 @@ function mesajGonder(is, metin, kim = 'sen', ekli = [], { istem = metin, ek } = 
   delete is.ertele;
   eskiPlaniKaldir(is);
   mesajEkle(is, kim, metin, { ...ek, ...(ekli.length && { ekler: ekli }) });
-  if (kim === 'sen') { grup.kullaniciYazdi(is); delete is.sessiz; } // cevap yazılınca bildirim yeniden açılır
+  if (kim === 'sen') { istem = hakem.kullaniciYazdi(is) + istem; grup.kullaniciYazdi(is); delete is.sessiz; } // cevap yazılınca bildirim yeniden açılır
   if (ekli.length) is.ekler = [...(is.ekler || []), ...ekli.map((b) => b.id)];
   is.soruSordu = kim === 'arkadas' || /\?\s*$/.test(metin); // araya giren mesaj, önceden beklenen onayı unutturmasın
   is.bekleyen.push(istem + ekler.metin(ekli, uzakMi(is)));
@@ -759,6 +777,7 @@ function ara(metin) {
 async function sureciBitir(is, iptal) {
   if (telefonAciliyor.has(is.id)) throw new Hata(409, 'İş telefona açılıyor, birazdan tekrar dene');
   is.bekleyen = [];
+  hakem.kes(is);
   if (is.telefon) return telefonKapat(is);
   const surec = surecler.get(is.id);
   if (!surec) return;
@@ -782,7 +801,8 @@ function modelSec(is, g) {
   }
 }
 // adaylar verilmezse kart hemen açılır, ismi arkadan seçilir ve iş ondan sonra başlar.
-function yeniIs(g, ek, secenek, adaylar) {
+// once(is): iş listeye girer girmez, başlamadan çağrılır
+function yeniIs(g, ek, secenek, adaylar, once) {
   if (!Object.hasOwn(HESAPLAR, g.hesap)) throw new Hata(400, 'Hesap seçilmedi');
   const uzakta = !!HESAPLAR[g.hesap].uzak;
   if (!girisVarMi(g.hesap)) throw new Hata(400, uzakta ? 'Ev makinesi şu an bağlı değil' : `${HESAPLAR[g.hesap].ad} hesabında giriş yapılmamış`);
@@ -800,7 +820,8 @@ function yeniIs(g, ek, secenek, adaylar) {
     else { is.isim = ''; isimBekleyen.add(is.id); }
   }
   isler.push(is);
-  mesajGonder(is, metin, is.kaynak === 'ajan' ? 'ork' : 'sen', ekli, secenek);
+  once?.(is);
+  mesajGonder(is, metin, is.hakemlik ? 'arkadas' : is.kaynak === 'ajan' ? 'ork' : 'sen', ekli, secenek);
   if (isimBekleyen.has(is.id)) {
     is.ozet = 'İşe uygun rençber seçiliyor';
     isimOner(g).then((l) => {
@@ -814,9 +835,31 @@ function yeniIs(g, ek, secenek, adaylar) {
   return is;
 }
 
+// ---------- hakem ----------
+const hakem = hakemKur({
+  isler, Hata, mesajlar, mesajEkle, mesajGonder, yeniIs, gunluk,
+  girisVarMi: (h) => Object.hasOwn(HESAPLAR, h) && girisVarMi(h),
+  ekMetni: (l) => ekler.metin(l),
+  apiMi,
+  surecDurdur(is) {
+    is.bekleyen = [];
+    const surec = surecler.get(is.id);
+    if (!surec) return Object.assign(is, { durum: 'bitti', ozet: 'Denetim yarıda kesildi.', secenekler: [] });
+    is.durduruldu = true;
+    surec.kill('SIGTERM');
+    setTimeout(() => surecler.get(is.id) === surec && surec.kill('SIGKILL'), 8000).unref();
+  },
+});
+function denetlenebilir(is) {
+  if (orkMu(is) || is.hakemlik) throw new Hata(400, is.hakemlik ? 'Hakeme hakem atanamaz' : 'Kâhya’ya hakem atanamaz');
+  if (uzakMi(is)) throw new Hata(400, 'Evdeki işlere henüz hakem atanamıyor; hakem o makinenin dosyalarını göremez');
+  return is;
+}
+
 // ---------- iş bölme ----------
 function bolunebilir(id) {
   const is = isBul(id);
+  if (is.hakemlik) throw new Hata(400, 'Hakem bölünemez');
   if (orkMu(is) || is.grup) throw new Hata(400, is.grup ? 'Bu işin zaten rençberbaşı var; oradan “Rençber ekle” ile büyütebilirsin' : 'Kâhya bölünemez');
   if (uzakMi(is)) evHazirMi();
   if (is.telefon) throw new Hata(409, 'İş telefonda açık; önce panele al');
@@ -989,7 +1032,11 @@ const uclar = {
     if (g.ac) {
       await paneleAl(is);
       if (surecler.has(is.id) || is.bekleyen.length) throw new Hata(409, 'İş çalışıyor; bitince ya da durdurunca arşivlenebilir');
+      hakem.kes(is);
+      if (is.hakemlik && hakem.isi(is)) hakem.kes(hakem.isi(is));
       is.arsiv = true;
+      const ref = hakem.hakemi(is);
+      if (ref) ref.arsiv = true;
     } else arsivdenCikar(is);
     degisti();
     return {};
@@ -1004,6 +1051,8 @@ const uclar = {
     fs.writeFileSync(path.join(cop, is.id + '.json'), JSON.stringify(is, null, 1), { mode: 0o600 });
     if (fs.existsSync(mesajDosyasi(is))) fs.renameSync(mesajDosyasi(is), path.join(cop, is.id + '.jsonl'));
     if (apiMi(is.hesap) && fs.existsSync(apiOturumu(is.oturum))) fs.renameSync(apiOturumu(is.oturum), path.join(cop, is.id + '.api.jsonl'));
+    if (is.hakem) hakem.birak(is);
+    if (is.hakemlik) hakem.silindi(is);
     isler.splice(isler.indexOf(is), 1);
     siradakileriBaslat();
     return {};
@@ -1021,6 +1070,7 @@ const uclar = {
     const is = isBul(g.id);
     await paneleAl(is);
     if (surecler.has(is.id) || is.bekleyen.length) throw new Hata(409, 'İş çalışıyor, önce durdur');
+    hakem.kes(is);
     // Kullanıcı işi kapatınca yapılmayan adımlar plandan çıkar ve özette yazar.
     const acik = is.adimlar.filter((a) => !a.bitti).map((a) => a.ad);
     if (acik.length) Object.assign(is, { ozet: `Sen bitirdin. Yapılmayan ${acik.length} adım: ${acik.join('; ')}`, adimlar: is.adimlar.filter((a) => a.bitti) });
@@ -1068,6 +1118,37 @@ const uclar = {
     mesajGonder(is, `İş bölündü. Parçan: ${l[0].ad}\n${l[0].gorev}`, 'sen', [], { istem: parcaMetni(gr, l[0], [...yeniler.map((b) => [b.isim, b.ad])], 'asil') });
     siradakileriBaslat();
     return { grup: gr.id };
+  },
+  // Hakem ayarı; iş bitmişse denetim hemen başlar.
+  'POST /api/hakem': (g) => {
+    const is = denetlenebilir(isBul(g.id));
+    if (!Object.hasOwn(HESAPLAR, g.hesap) || HESAPLAR[g.hesap].uzak) throw new Hata(400, 'Hakem için bu makinedeki bir hesabı ya da API bağlantısını seç');
+    if (!girisVarMi(g.hesap)) throw new Hata(400, `${HESAPLAR[g.hesap].ad} hesabında giriş yapılmamış`);
+    modelSec({ hesap: g.hesap }, g);
+    const enCok = g.enCok === undefined ? 3 : g.enCok;
+    if (!Number.isInteger(enCok) || enCok < 1 || enCok > EN_COK_TUR) throw new Hata(400, `Tur sayısı 1 ile ${EN_COK_TUR} arasında olmalı`);
+    hakem.ata(is, { hesap: g.hesap, model: g.model, caba: g.caba, not: String(g.not || '').trim().slice(0, 2000), enCok });
+    if (is.durum === 'bitti' && is.oturumVar && !surecler.has(is.id) && !is.telefon) hakem.denetle(is);
+    siradakileriBaslat();
+    return {};
+  },
+  'POST /api/hakem/denetle': async (g) => {
+    const is = denetlenebilir(isBul(g.id));
+    if (!is.hakem) throw new Hata(400, 'Önce hakem ata');
+    await paneleAl(is);
+    if (surecler.has(is.id) || is.bekleyen.length) throw new Hata(409, 'Rençber çalışıyor; bitince hakem kendiliğinden bakacak');
+    if (!is.oturumVar) throw new Hata(409, 'İş henüz başlamadı');
+    if (is.hakem.durum === 'denetliyor') throw new Hata(409, 'Hakem zaten denetliyor');
+    is.hakem.tur = 0;
+    hakem.denetle(is);
+    siradakileriBaslat();
+    return {};
+  },
+  'POST /api/hakem/kaldir': (g) => {
+    const is = isBul(g.id);
+    if (is.hakem) hakem.birak(is);
+    degisti();
+    return {};
   },
   'POST /api/grup/ekle': async (g) => {
     grup.bul(g.id);
@@ -1334,6 +1415,7 @@ function ertelenenlereBak() {
   }
   if (donen.length) degisti();
 }
+hakem.toparla();
 ertelenenlereBak(); // panel kapalıyken süresi dolanlar
 setInterval(ertelenenlereBak, +process.env.PANEL_ERTELE_ARA || 20000);
 cevreyiYokla().then(() => { siradakileriBaslat(); if (istemciler.size) kotaYokla(); });

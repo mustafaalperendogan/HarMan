@@ -43,7 +43,8 @@ function apiIstek({ adres, anahtar }, yol, govde, { sure = 15 * 60e3, sinyal } =
         if (kod !== 200 || !j) {
           const ham = h?.metadata?.raw;
           const ayrinti = [typeof h === 'string' ? h : h?.message, typeof ham === 'string' ? ham : ''].filter(Boolean).join(' · ') || (j ? '' : 'JSON olmayan cevap');
-          return hata([ACIKLAMA[kod] || (kod >= 500 ? 'API şu an cevap veremiyor.' : `API hatası (${kod}).`), ayrinti].filter(Boolean).join(' '), { kod, yeniden: [408, 409, 429].includes(kod) || kod >= 500, bekle: +yanit.headers['retry-after'] || 0 });
+          const gunluk = kod === 429 && /per-day/.test(ayrinti); // beklemekle geçmez
+          return hata([gunluk ? 'Günlük ücretsiz istek sınırı doldu. Yarın dene, ücretli bir model seç ya da API hesabına kredi yükle.' : ACIKLAMA[kod] || (kod >= 500 ? 'API şu an cevap veremiyor.' : `API hatası (${kod}).`), !gunluk && ayrinti].filter(Boolean).join(' '), { kod, yeniden: !gunluk && ([408, 409, 429].includes(kod) || kod >= 500), bekle: +yanit.headers['retry-after'] || 0 });
         }
         coz(j);
       });
